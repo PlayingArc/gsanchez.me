@@ -101,6 +101,26 @@ export function mountCrt() {
   screen.addEventListener('pointerenter', tryLive);
   screen.addEventListener('pointerleave', tryLive);
 
+  // A wheel over the screen that lands on the page instead of in the live demo (over "Step
+  // inside", or before the demo has thawed) scrolls the demo all the same, not the page under
+  // the set. One still carrying the page along (it scrolled just now) is left to the page, and a
+  // channel that isn't playing live has nothing to scroll.
+  let pageMoved = 0;
+  addEventListener('scroll', () => (pageMoved = performance.now()), { passive: true });
+  screen.addEventListener(
+    'wheel',
+    (e) => {
+      const c = chans[current];
+      const root = c?.classList.contains('is-live') ? c.querySelector('iframe')?.contentDocument?.scrollingElement : null;
+      if (!root || !e.cancelable || isTouch() || performance.now() - pageMoved < 200) return;
+      e.preventDefault();
+      // As far as the wheel would take the demo itself (in its own pixels, as the browser does).
+      const px = e.deltaMode === 2 ? root.clientHeight : e.deltaMode === 1 ? 16 : 1;
+      root.scrollBy({ left: e.deltaX * px, top: e.deltaY * px, behavior: 'instant' });
+    },
+    { passive: false },
+  );
+
   let current = -1;
   let osdTimer = 0;
   let tuneTimer = 0;
