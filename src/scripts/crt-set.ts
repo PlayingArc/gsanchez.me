@@ -302,9 +302,10 @@ function backToTop(still: boolean) {
 }
 
 // On the set, a demo drops its own "back to gsanchez.me" bar and its scrollbars; stepping
-// inside puts them back, as the real page has them. A panel in it that holds on to its own
-// scrolling (overscroll-behavior: contain) hands it on to the demo instead: Chromium latches the
-// wheel to such a panel even when it has nothing to scroll, so over one the gesture did nothing.
+// inside puts them back, as the real page has them. Its scrolling stays on the screen: at the
+// demo's top or bottom it doesn't run on into the page. A panel in it that holds on to its own
+// (overscroll-behavior: contain) hands it on to the demo instead: Chromium latches the wheel to
+// such a panel even when it has nothing to scroll, so over one the gesture did nothing.
 function onSet(doc: Document, on = true) {
   doc.querySelector('style[data-on-set]')?.remove();
   if (!on) return;
@@ -312,7 +313,7 @@ function onSet(doc: Document, on = true) {
   st.dataset.onSet = '';
   st.textContent =
     '.dz-frame{display:none!important} html{scrollbar-width:none} ::-webkit-scrollbar{display:none}' +
-    ' *{overscroll-behavior:auto!important}';
+    ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}';
   doc.head.append(st);
 }
 
