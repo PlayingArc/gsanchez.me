@@ -224,6 +224,27 @@ ol, ul { list-style: none; }
 }
 @keyframes print { to { clip-path: inset(0 0 0 0); } }
 
+/* Stepping inside this site's own channel lands back here (crt-set.ts). The note sits in the
+   empty band above the name, clear of the pitch and the index, and fades out on its own. */
+.hero:focus { outline: none; }
+.hero__top { grid-area: 1 / 1; }
+.hero__name { grid-area: 2 / 1; }
+.hero__here {
+  grid-area: 2 / 1;
+  align-self: start;
+  justify-self: start;
+  margin-top: clamp(24px, 5vh, 56px);
+  padding: 8px 12px;
+  background: var(--ink);
+  color: var(--green);
+  font-size: 14px;
+  box-shadow: 0 0 0 1px var(--ink), 0 0 18px rgb(11 12 11 / 0.25);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s, visibility 0s 0.4s;
+}
+.hero__here.is-on { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+.hero__foot { grid-area: 3 / 1; }
 .hero__foot { display: flex; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding-top: 10px; background: var(--bg); margin: 0 calc(var(--gutter) * -1) calc(var(--gutter) * -1); padding: 10px var(--gutter) var(--gutter); }
 .hero__scroll { animation: nudge 2.4s var(--ease) infinite; }
 @keyframes nudge { 50% { transform: translateY(3px); } }

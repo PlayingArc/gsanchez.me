@@ -1,5 +1,5 @@
 ---
-import { demoCount, site, type Locale } from '../data/site';
+import { demoCount, site, type Locale, type Project } from '../data/site';
 import { renderDash } from '../scripts/dashboards';
 import { CRT } from '../scripts/crt-set';
 import '../styles/screens.css';
@@ -14,6 +14,9 @@ const projects = t.work.projects;
 const ch = (i: number) => String(i + 1).padStart(2, '0');
 // Work hosted on this site plays live on the screen; the rest show a static rendering.
 const isLive = (href: string) => href.startsWith('/');
+// This site's own channel plays its twin, but stepping inside it keeps you here: back to the top.
+const isHere = (p: Project) => p.preview === 'twin';
+const goTo = (p: Project) => (isHere(p) ? '#top' : p.href);
 const pct = (r: { left: number; top: number; width: number; height: number }) =>
   `left:${r.left}%;top:${r.top}%;width:${r.width}%;height:${r.height}%`;
 
@@ -74,7 +77,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
                   </div>
                 </dl>
                 <p class="panel__links">
-                  <a href={p.href} data-launch={i}>
+                  <a href={goTo(p)} data-launch={i}>
                     {t.work.stepInside}
                   </a>
                   {p.repo && <a href={p.repo} target="_blank" rel="noopener">{t.work.source} ↗</a>}
@@ -128,7 +131,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
             <span class="crt__tube" style={`${pct(CRT.screen)};border-radius:${CRT.screen.radius}`} />
             <span class="crt__screen" style={`${pct(CRT.screen)};border-radius:${CRT.screen.radius}`}>
               {projects.map((p, i) => (
-                <span class="crt__ch" data-crt-ch={i} data-href={p.href} data-live={isLive(p.href) ? p.href : undefined} hidden={i !== 0}>
+                <span class="crt__ch" data-crt-ch={i} data-href={p.href} data-live={isLive(p.href) ? p.href : undefined} data-here={isHere(p) || undefined} hidden={i !== 0}>
                   <span class="crt__dash" data-dash set:html={renderDash(p.preview, Astro.props.locale)} />
                 </span>
               ))}
@@ -177,7 +180,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
             <tr data-reveal data-delay={i * 60}>
               <td class="mono">{String(i + 1).padStart(2, '0')}</td>
               <th scope="row">
-                <a href={p.href} data-scramble-hover data-launch={i}>
+                <a href={goTo(p)} data-scramble-hover data-launch={i}>
                   <span data-scramble-target>{p.title}</span>
                 </a>
               </th>

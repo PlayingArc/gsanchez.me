@@ -20,7 +20,7 @@ Done when: you have the list of rows (and files) this change touches.
 - Role: `profile.role` (kept in English in both locales).
 - About: `about`, `pitch`, `statement`, `now`.
 - Experience: `experience.jobs` (start, end, role, company, summary, tags). Internal work is described here only, never linked or given a channel.
-- Shown work: `work.projects`. A Demo dashboard is titled by what it shows; its Fictional company is named in the summary. `kind` is `Case study` / `Caso de estudio` or `Demo dashboard` / `Dashboard de demostración`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`); "n live demos" counts the others (`demoCount`).
+- Shown work: `work.projects`. A Demo dashboard is titled by what it shows; its Fictional company is named in the summary. `kind` is `Case study` / `Caso de estudio` or `Demo dashboard` / `Dashboard de demostración`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`, which plays on the screen; its Step inside and index row go back to `#top` instead); "n live demos" counts the others (`demoCount`).
 
 Done when: `git diff src/data/site.ts` shows the same change in `en` and `es`.
 
@@ -33,7 +33,7 @@ Walk every row the change touches. Each row lists what to edit; the derived ones
 | TV screen | `Preview` type in `src/data/site.ts`, plus a renderer in the `RENDER` map in `src/scripts/dashboards.ts` | add or drop the key and its renderer; rename its labels | — |
 | Channel keys | `CRT.keys` in `src/scripts/crt-set.ts` has 4 keys; `Work.astro` only gives keys to the first 4 channels | check the new channel is still reachable (tuner, +/−) | — |
 | Index table, hero count, Work count | derived from `work.projects` in `src/components/Work.astro` and `heroIndex()` / `demoCount()` in `src/data/site.ts` (the site's own channel isn't counted as a demo) | check only | — |
-| Twin | `src/components/Twin.astro`, the static copy of the hero that gsanchez.me's channel plays | keep the site's channel last | hero, pitch, nav or header change: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free |
+| Twin | `src/components/Twin.astro`, the static copy of the whole page that gsanchez.me's channel plays; its copy comes from `site.ts`, its CSS is a compact copy of `global.css` | keep the site's channel last | layout or markup change to the header, hero, About, Experience, Work index or Contact: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free and light |
 | Experience count, JSON-LD job title | derived from `experience.jobs` (`Hero.astro`, `OnePage.astro` uses `jobs[0].role`) | — | check only |
 | Page title | `OnePage.astro` uses `profile.role` | — | role change: check only |
 | Demo pages | `src/pages/en/demos/<name>.astro`, `src/pages/es/demos/<name>.astro`, the language redirect `src/pages/demos/<name>.astro`, the dashboard in `src/components/demos/`, its app in `src/demos/<name>/` (title and meta in `i18n.ts`) | create, rename or delete all of them together | — |

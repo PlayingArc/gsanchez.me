@@ -32,7 +32,7 @@ export type Experience = {
 };
 
 // What a TV's screen shows; each one is drawn in src/scripts/dashboards.ts.
-// 'twin' is this site's own channel: a static twin of the hero (src/pages/<locale>/twin.astro).
+// 'twin' is this site's own channel: a static twin of the page (src/pages/<locale>/twin.astro).
 export type Preview = 'money' | 'tarimas' | 'retail' | 'clinic' | 'twin';
 
 export type Project = {
@@ -90,8 +90,9 @@ type Copy = {
     stackLabel: string;
     projects: Project[];
   };
-  // The static twin of the hero that this site's channel plays (src/pages/<locale>/twin.astro).
-  twin: { title: string; note: string };
+  // The static twin of the page that this site's channel plays (src/pages/<locale>/twin.astro).
+  // `here` is the note the hero shows when you step inside that channel: you're already in.
+  twin: { title: string; note: string; here: (ch: string) => string };
   contact: { links: Link[]; builtWith: string; source: string; palette: string; backToTop: string };
   notFound: { title: string; kicker: string; heading: string; back: string };
 };
@@ -185,7 +186,8 @@ const copy: Record<Locale, Copy> = {
       stackLabel: 'Stack',
       // The TV's channels: two case studies, then two demo dashboards, which are titled by
       // what they show (the fictional company is named in the summary), and last this site,
-      // whose channel plays a static twin of the hero (never the page itself). `href` is where
+      // whose channel plays a static twin of the page (never the page itself; stepping inside
+      // it just takes you back to the top). `href` is where
       // the channel takes you (a same-site href also plays live on the screen); `preview`
       // picks its static screen in src/scripts/dashboards.ts.
       projects: [
@@ -247,7 +249,11 @@ const copy: Record<Locale, Copy> = {
         },
       ],
     },
-    twin: { title: 'gsanchez.me, the twin', note: 'Static twin · the real one ↗' },
+    twin: {
+      title: 'gsanchez.me, the twin',
+      note: 'Static twin · the real one ↗',
+      here: (ch) => `CH ${ch} · Back at the top. You never left.`,
+    },
     contact: {
       links: [
         { label: 'GitHub', href: 'https://github.com/PlayingArc', handle: '@PlayingArc' },
@@ -412,7 +418,11 @@ const copy: Record<Locale, Copy> = {
         },
       ],
     },
-    twin: { title: 'gsanchez.me, el gemelo', note: 'Gemelo estático · ir al de verdad ↗' },
+    twin: {
+      title: 'gsanchez.me, el gemelo',
+      note: 'Gemelo estático · ir al de verdad ↗',
+      here: (ch) => `CH ${ch} · De vuelta arriba. Nunca te fuiste.`,
+    },
     contact: {
       links: [
         { label: 'GitHub', href: 'https://github.com/PlayingArc', handle: '@PlayingArc' },

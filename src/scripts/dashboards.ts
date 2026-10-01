@@ -533,7 +533,7 @@ function clinic(locale: Locale) {
 }
 
 // ------------------------------------------------------------------ This site
-// Only shows until the twin (src/pages/<locale>/twin.astro) loads on the screen, or without
+// Only shows until the twin of the page (src/pages/<locale>/twin.astro) loads on the screen, or without
 // JavaScript: the green hero, its name in plain type. Kept tiny; it ships in the page.
 
 function twin(locale: Locale) {

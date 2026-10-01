@@ -19,7 +19,7 @@ The dial under the TV that lists the channels and shows, with its needle, which 
 _Avoid_: Menu, selector, carousel
 
 **Twin**:
-The static, script-free copy of the hero that this site's own channel (gsanchez.me) plays on the TV, so the page is never shown inside itself.
+The static, script-free copy of the whole page (hero, About, Experience, the Work index, Contact) that this site's own channel (gsanchez.me) plays on the TV, so the page is never shown inside itself. Stepping inside that channel doesn't open it: it takes you back to the top of the real page.
 _Avoid_: Mirror (that's the public source repo), recursion, iframe of the site
 
 ### Shown work
