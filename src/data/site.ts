@@ -241,7 +241,7 @@ const copy: Record<Locale, Copy> = {
           kind: 'Case study',
           year: '2026',
           summary:
-            "How meta: you're already here. This channel plays a static twin of the page, since the real one inside itself would never finish loading. I designed and built the site with AI coding agents: Astro on Cloudflare Workers, in English and Spanish. The TV's curved glass is an SVG filter; on iPhones it turned the live screen black until I traced it on a real phone and fixed it.",
+            "How meta: you're already here, and this channel plays a static twin of the page. My portfolio, inspired by ASCII art and built with an eye for detail: live ASCII backgrounds after Andreas Gysin's play.core, my name in block letters, text that scrambles into place, and a palette sampled from Cyberfeminism Index. The work plays live on an IBM PCjr Color Display, curved glass and all: real dashboards and apps, not screenshots.",
           stack: ['Astro', 'TypeScript', 'SVG filters', 'Cloudflare Workers'],
           href: '/en/twin/',
           repo: profile.sourceUrl,
@@ -410,7 +410,7 @@ const copy: Record<Locale, Copy> = {
           kind: 'Caso de estudio',
           year: '2026',
           summary:
-            'Muy meta: ya estás aquí. Este canal transmite un gemelo estático de la página, porque la verdadera dentro de sí misma nunca terminaría de cargar. Diseñé y construí el sitio con agentes de IA para programar: Astro sobre Cloudflare Workers, en inglés y español. El cristal curvo de la TV es un filtro SVG; en iPhone dejaba la pantalla en negro hasta que encontré la causa en un teléfono real y lo corregí.',
+            'Muy meta: ya estás aquí, y este canal transmite un gemelo estático de la página. Mi portafolio, inspirado en el arte ASCII y cuidado al detalle: fondos ASCII en vivo a partir de play.core de Andreas Gysin, mi nombre en letras de bloque, texto que se descifra al aparecer y una paleta tomada de Cyberfeminism Index. Los proyectos corren en vivo en un IBM PCjr Color Display, con todo y su cristal curvo: dashboards y apps reales, no capturas de pantalla.',
           stack: ['Astro', 'TypeScript', 'Filtros SVG', 'Cloudflare Workers'],
           href: '/es/twin/',
           repo: profile.sourceUrl,
