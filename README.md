@@ -21,6 +21,7 @@ npm run build    # static site in dist/
 | `.claude/skills/portfolio-change/` | Checklist for agents: where a demo, experience or copy change has to propagate |
 | `src/scripts/tv-wall.ts` | TV stack: power-on, live ticking, hover details, and the zoom into a dashboard |
 | `src/components/Work.astro` | TV layout: which set goes where, size, casing (`sets`) |
+| `src/components/Twin.astro` + `src/pages/{en,es}/twin.astro` | The twin: a static, script-free copy of the hero that gsanchez.me's own channel plays (noindex, not in the sitemap; ~3 KB gzipped, fonts from cache). Hero changes should show up here too |
 | `src/scripts/scramble.ts` | Decode-on-scroll and hover text effects (overlay, so layout never shifts) |
 
 ## App Tarimas demo

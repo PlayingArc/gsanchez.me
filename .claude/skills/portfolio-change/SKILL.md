@@ -20,7 +20,7 @@ Done when: you have the list of rows (and files) this change touches.
 - Role: `profile.role` (kept in English in both locales).
 - About: `about`, `pitch`, `statement`, `now`.
 - Experience: `experience.jobs` (start, end, role, company, summary, tags). Internal work is described here only, never linked or given a channel.
-- Shown work: `work.projects`. A Demo dashboard is titled by what it shows; its Fictional company is named in the summary. `kind` is `Case study` / `Caso de estudio` or `Demo dashboard` / `Dashboard de demostración`. `href` starting with `/` plays live on the TV.
+- Shown work: `work.projects`. A Demo dashboard is titled by what it shows; its Fictional company is named in the summary. `kind` is `Case study` / `Caso de estudio` or `Demo dashboard` / `Dashboard de demostración`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`); "n live demos" counts the others (`demoCount`).
 
 Done when: `git diff src/data/site.ts` shows the same change in `en` and `es`.
 
@@ -32,7 +32,8 @@ Walk every row the change touches. Each row lists what to edit; the derived ones
 |---|---|---|---|
 | TV screen | `Preview` type in `src/data/site.ts`, plus a renderer in the `RENDER` map in `src/scripts/dashboards.ts` | add or drop the key and its renderer; rename its labels | — |
 | Channel keys | `CRT.keys` in `src/scripts/crt-set.ts` has 4 keys; `Work.astro` only gives keys to the first 4 channels | check the new channel is still reachable (tuner, +/−) | — |
-| Index table, hero count, Work count | derived from `work.projects` in `src/components/Work.astro` and `src/components/Hero.astro` | check only | — |
+| Index table, hero count, Work count | derived from `work.projects` in `src/components/Work.astro` and `heroIndex()` / `demoCount()` in `src/data/site.ts` (the site's own channel isn't counted as a demo) | check only | — |
+| Twin | `src/components/Twin.astro`, the static copy of the hero that gsanchez.me's channel plays | keep the site's channel last | hero, pitch, nav or header change: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free |
 | Experience count, JSON-LD job title | derived from `experience.jobs` (`Hero.astro`, `OnePage.astro` uses `jobs[0].role`) | — | check only |
 | Page title | `OnePage.astro` uses `profile.role` | — | role change: check only |
 | Demo pages | `src/pages/en/demos/<name>.astro`, `src/pages/es/demos/<name>.astro`, the language redirect `src/pages/demos/<name>.astro`, the dashboard in `src/components/demos/`, its app in `src/demos/<name>/` (title and meta in `i18n.ts`) | create, rename or delete all of them together | — |
@@ -48,7 +49,7 @@ Done when: every row of the change is edited or checked, and `rg -i '<old name o
 
 ## 4. Regenerate the résumé
 
-`resume/resume.html` follows site.ts's English copy: it may be terser, never contradicting it. Selected Projects lists every project on the site, **including the site itself** (gsanchez.me, from `work.thisSite`, linking the public mirror); never drop an entry to make the page fit. If `npm run resume` reports overflow, tighten wording or spacing instead. It is public (the repo is mirrored): no phone number, and the only email is `hello@gsanchez.me`.
+`resume/resume.html` follows site.ts's English copy: it may be terser, never contradicting it. Selected Projects lists every project on the site, **including the site itself** (gsanchez.me, the last of `work.projects`, linking the public mirror); never drop an entry to make the page fit. If `npm run resume` reports overflow, tighten wording or spacing instead. It is public (the repo is mirrored): no phone number, and the only email is `hello@gsanchez.me`.
 
 ```
 npm run resume    # prints to public/gerardo-sanchez-resume.pdf; CHROME=... to override /usr/bin/chromium
