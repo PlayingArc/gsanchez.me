@@ -212,3 +212,8 @@
 .mol-ns__bar { position: relative; height: 6px; }
 .mol-ns__bar i { display: block; height: 100%; background: #b4492f; }
 .mol-ns__bar b { position: absolute; top: -2px; width: 1.5px; height: 10px; background: #b8860b; }
+
+/* ------------------------------------------------------------------ This site (the twin's stand-in) */
+.twn { background: #4de74c; color: #0b0c0b; padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; }
+.twn__head { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; }
+.twn__name { font-weight: 800; font-size: 92px; line-height: 0.9; letter-spacing: -0.02em; }

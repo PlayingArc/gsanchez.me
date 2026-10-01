@@ -3,7 +3,8 @@
 // snow, swaps the screen, flashes the channel number and shows the channel's
 // details. Work hosted on this site plays live on the screen (a same-origin
 // iframe you can hover and click); stepping inside switches the set off and the
-// whole viewport on, as a big TV showing the real thing.
+// whole viewport on, as a big TV showing the real thing. This site's own channel plays
+// a static twin of the page; stepping inside it just takes you back to the top.
 
 import { DASH_W, DASH_H } from './dashboards';
 import { scramble } from './scramble';
@@ -87,7 +88,15 @@ export function mountCrt() {
   const tryLive = (e: PointerEvent) => {
     if (isTouch()) return; // never frozen on touch (below), so nothing to thaw
     mouseOver = e.type === 'pointerenter' && e.pointerType === 'mouse';
-    screen.querySelectorAll('iframe').forEach((f) => (f.inert = !mouseOver));
+    screen.querySelectorAll('iframe').forEach((f) => {
+      f.inert = !mouseOver;
+      // Chromium keeps routing the wheel past a frame that was inert (it scrolled the page, not
+      // the demo); re-laying the frame out refreshes that. Its document and scroll are kept.
+      if (!mouseOver) return;
+      f.style.display = 'none';
+      void f.offsetWidth;
+      f.style.display = '';
+    });
   };
   screen.addEventListener('pointerenter', tryLive);
   screen.addEventListener('pointerleave', tryLive);
@@ -143,6 +152,9 @@ export function mountCrt() {
           'click',
           (e) => {
             const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+            // The twin has nothing to click but links: a click anywhere else is a click on the
+            // screen, which on this site's own channel takes you back to the top.
+            if (!a && c.dataset.here !== undefined && e.button === 0) return here();
             if (!a) return;
             const u = new URL(a.href);
             if (u.origin !== location.origin || !u.pathname.startsWith(home)) {
@@ -191,13 +203,32 @@ export function mountCrt() {
     }, 260);
   };
 
-  // Step into a channel: into a live demo where it is now (its filters, its tab).
+  // Step into a channel: into a live demo where it is now (its filters, its tab). This site's
+  // own channel plays its twin, but stepping into it keeps you on the real page (backToTop).
   const enter = (i: number) => {
+    if (chans[i].dataset.here !== undefined) return here();
     let href = chans[i].dataset.href!;
     try {
       href = chans[i].querySelector('iframe')?.contentWindow?.location.href ?? href;
     } catch {}
     launch(crt, chans[i], href);
+  };
+
+  // The set switches off as for any channel, then you're back at the top where you already were.
+  // It switches back on once it's out of sight, so it's still on air when you scroll down again.
+  const here = () => {
+    if (crt.classList.contains('is-leaving')) return;
+    if (reduced()) return backToTop(true);
+    crt.classList.add('is-leaving');
+    setTimeout(() => {
+      backToTop(false);
+      const io = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) return;
+        io.disconnect();
+        crt.classList.remove('is-leaving');
+      });
+      io.observe(crt);
+    }, 520);
   };
 
   gos.forEach((g) => g.addEventListener('click', () => tune(Number(g.dataset.crtGo))));
@@ -251,6 +282,23 @@ export function mountCrt() {
       if (f?.contentDocument) onSet(f.contentDocument);
     });
   });
+}
+
+// Back to the top of the page with a short note (Hero.astro), focus on the hero, and no new
+// history entry: Back still leaves the page as it would have before.
+let noteTimer = 0;
+function backToTop(still: boolean) {
+  scrollTo({ top: 0, behavior: still ? 'instant' : 'smooth' });
+  document.querySelector<HTMLElement>('#top')?.focus({ preventScroll: true });
+  const note = document.querySelector<HTMLElement>('[data-here-note]');
+  if (!note) return;
+  note.textContent = note.dataset.hereNote!;
+  note.classList.add('is-on');
+  clearTimeout(noteTimer);
+  noteTimer = window.setTimeout(() => {
+    note.classList.remove('is-on');
+    noteTimer = window.setTimeout(() => (note.textContent = ''), 400);
+  }, 4500);
 }
 
 // On the set, a demo drops its own "back to gsanchez.me" bar and its scrollbars; stepping

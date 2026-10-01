@@ -532,11 +532,20 @@ function clinic(locale: Locale) {
   </div>`;
 }
 
+// ------------------------------------------------------------------ This site
+// Only shows until the twin of the page (src/pages/<locale>/twin.astro) loads on the screen, or without
+// JavaScript: the green hero, its name in plain type. Kept tiny; it ships in the page.
+
+function twin(locale: Locale) {
+  return `<div class="dash twn"><p class="twn__head"><span>GS/PORTFOLIO</span><span>${locale.toUpperCase()}</span></p><p class="twn__name">GERARDO<br>SANCHEZ</p></div>`;
+}
+
 const RENDER: Record<Preview, (locale: Locale) => string> = {
   money,
   tarimas,
   retail,
   clinic,
+  twin,
 };
 
 export const renderDash = (kind: Preview, locale: Locale = 'en') => RENDER[kind](locale);

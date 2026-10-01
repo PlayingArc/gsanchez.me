@@ -32,7 +32,8 @@ export type Experience = {
 };
 
 // What a TV's screen shows; each one is drawn in src/scripts/dashboards.ts.
-export type Preview = 'money' | 'tarimas' | 'retail' | 'clinic';
+// 'twin' is this site's own channel: a static twin of the page (src/pages/<locale>/twin.astro).
+export type Preview = 'money' | 'tarimas' | 'retail' | 'clinic' | 'twin';
 
 export type Project = {
   slug: string;
@@ -88,9 +89,10 @@ type Copy = {
     cols: { no: string; project: string; type: string; stack: string; year: string; link: string };
     stackLabel: string;
     projects: Project[];
-    // This site, shown as work of its own under the index so nobody assumes it was bought.
-    thisSite: { heading: string; title: string; summary: string; built: string; builtValue: string; stack: string[]; notes: string[] };
   };
+  // The static twin of the page that this site's channel plays (src/pages/<locale>/twin.astro).
+  // `here` is the note the hero shows when you step inside that channel: you're already in.
+  twin: { title: string; note: string; here: (ch: string) => string };
   contact: { links: Link[]; builtWith: string; source: string; palette: string; backToTop: string };
   notFound: { title: string; kicker: string; heading: string; back: string };
 };
@@ -121,7 +123,7 @@ const copy: Record<Locale, Copy> = {
       notes: {
         about: 'Who I am, what I work with',
         experience: (roles, since) => `${roles} roles, ${since}–now`,
-        work: (n) => `${n} live demos`, // matches the Work header's count
+        work: (n) => `${n} live demos`, // demoCount(): matches the Work header's count
         contact: 'Email, GitHub, LinkedIn',
       },
       basedIn: 'Based in',
@@ -183,7 +185,9 @@ const copy: Record<Locale, Copy> = {
       cols: { no: 'No.', project: 'Project', type: 'Type', stack: 'Stack', year: 'Year', link: 'Link' },
       stackLabel: 'Stack',
       // The TV's channels: two case studies, then two demo dashboards, which are titled by
-      // what they show (the fictional company is named in the summary). `href` is where
+      // what they show (the fictional company is named in the summary), and last this site,
+      // whose channel plays a static twin of the page (never the page itself; stepping inside
+      // it just takes you back to the top). `href` is where
       // the channel takes you (a same-site href also plays live on the screen); `preview`
       // picks its static screen in src/scripts/dashboards.ts.
       projects: [
@@ -231,20 +235,24 @@ const copy: Record<Locale, Copy> = {
           href: '/en/demos/clinic/',
           preview: 'clinic',
         },
+        {
+          slug: 'gsanchez-me',
+          title: 'gsanchez.me',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "How meta: you're already here, and this channel plays a static twin of the page. My portfolio, inspired by ASCII art and built with an eye for detail: live ASCII backgrounds after Andreas Gysin's play.core, my name in block letters, text that scrambles into place, and a palette sampled from Cyberfeminism Index. The work plays live on an IBM PCjr Color Display, curved glass and all: real dashboards and apps, not screenshots.",
+          stack: ['Astro', 'TypeScript', 'SVG filters', 'Cloudflare Workers'],
+          href: '/en/twin/',
+          repo: profile.sourceUrl,
+          preview: 'twin',
+        },
       ],
-      thisSite: {
-        heading: 'This site',
-        title: 'gsanchez.me',
-        summary:
-          'I designed and built this site myself, the TV included. It is a static Astro site on Cloudflare Workers, in English and Spanish, and the dashboards on the TV are real code running live, not screenshots.',
-        built: 'Built',
-        builtValue: 'By me, with AI coding agents working from GitHub issues; every pull request gets its own preview deploy before it merges',
-        stack: ['Astro', 'TypeScript', 'SVG filters', 'Cloudflare Workers'],
-        notes: [
-          'The TV is a render of an IBM PCjr monitor with the live page behind its glass. An SVG displacement filter bends the picture like a curved tube and pulls the three colour guns slightly apart.',
-          'On iPhones that filter turned the live screen black: WebKit can’t draw it over an iframe. I traced it on a real phone and shipped the fix.',
-        ],
-      },
+    },
+    twin: {
+      title: 'gsanchez.me, the twin',
+      note: 'Static twin · the real one ↗',
+      here: (ch) => `CH ${ch} · Back at the top. You never left.`,
     },
     contact: {
       links: [
@@ -396,20 +404,24 @@ const copy: Record<Locale, Copy> = {
           href: '/es/demos/clinic/',
           preview: 'clinic',
         },
+        {
+          slug: 'gsanchez-me',
+          title: 'gsanchez.me',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            'Muy meta: ya estás aquí, y este canal transmite un gemelo estático de la página. Mi portafolio, inspirado en el arte ASCII y cuidado al detalle: fondos ASCII en vivo a partir de play.core de Andreas Gysin, mi nombre en letras de bloque, texto que se descifra al aparecer y una paleta tomada de Cyberfeminism Index. Los proyectos corren en vivo en un IBM PCjr Color Display, con todo y su cristal curvo: dashboards y apps reales, no capturas de pantalla.',
+          stack: ['Astro', 'TypeScript', 'Filtros SVG', 'Cloudflare Workers'],
+          href: '/es/twin/',
+          repo: profile.sourceUrl,
+          preview: 'twin',
+        },
       ],
-      thisSite: {
-        heading: 'Este sitio',
-        title: 'gsanchez.me',
-        summary:
-          'Diseñé y construí este sitio yo mismo, incluida la TV. Es un sitio estático en Astro sobre Cloudflare Workers, en inglés y español, y los dashboards de la TV son código real corriendo en vivo, no capturas de pantalla.',
-        built: 'Hecho',
-        builtValue: 'Por mí, con agentes de IA que trabajan a partir de issues de GitHub; cada pull request tiene su propio deploy de prueba antes de integrarse',
-        stack: ['Astro', 'TypeScript', 'Filtros SVG', 'Cloudflare Workers'],
-        notes: [
-          'La TV es un render de un monitor IBM PCjr con la página en vivo detrás del cristal. Un filtro de desplazamiento SVG curva la imagen como un tubo de rayos catódicos y separa un poco los tres cañones de color.',
-          'En iPhone ese filtro dejaba la pantalla en negro: WebKit no lo puede dibujar sobre un iframe. Lo rastreé en un teléfono real y publiqué la corrección.',
-        ],
-      },
+    },
+    twin: {
+      title: 'gsanchez.me, el gemelo',
+      note: 'Gemelo estático · ir al de verdad ↗',
+      here: (ch) => `CH ${ch} · De vuelta arriba. Nunca te fuiste.`,
     },
     contact: {
       links: [
@@ -433,3 +445,18 @@ const copy: Record<Locale, Copy> = {
 };
 
 export const site = (locale: Locale) => copy[locale];
+
+// "n live demos" (hero note, Work header) counts the demos, not this site's own channel.
+export const demoCount = (projects: Project[]) => projects.filter((p) => p.preview !== 'twin').length;
+
+// The hero's "On this page" rows, shared by the hero and its static twin.
+export const heroIndex = (locale: Locale) => {
+  const t = copy[locale];
+  const jobs = t.experience.jobs;
+  return [
+    ['01', t.nav.about, t.hero.notes.about, '#about'],
+    ['02', t.nav.experience, t.hero.notes.experience(jobs.length, jobs.at(-1)?.start ?? ''), '#experience'],
+    ['03', t.nav.work, t.hero.notes.work(demoCount(t.work.projects)), '#work'],
+    ['04', t.nav.contact, t.hero.notes.contact, '#contact'],
+  ];
+};

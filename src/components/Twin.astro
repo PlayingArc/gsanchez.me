@@ -1,0 +1,257 @@
+---
+// The static twin of the whole page, which this site's own channel plays on the TV (#work): the
+// hero, About, Experience, the Work index and Contact, from the same copy in site.ts. Plain HTML
+// and inline CSS: no script, no ASCII canvas, no clock, no TV, no iframe, so the page inside the
+// page is never the page itself. It reuses the fonts the real page has already cached.
+import { demoCount, heroIndex, otherLocale, profile, site, type Locale } from '../data/site';
+import { asciiRows } from '../lib/ascii-type';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = site(locale);
+const other = otherLocale(locale);
+const home = `/${locale}/`;
+const projects = t.work.projects;
+const year = new Date().getFullYear();
+const pad = (i: number) => String(i).padStart(2, '0');
+// Links out of the site open a new tab, as on the real page; the rest go to the real page.
+const out = (href: string) => (href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : { target: '_top' });
+
+const names = [asciiRows(profile.firstName), asciiRows(profile.lastName)];
+const cols = Math.max(...names.map((n) => n.cols));
+// Solid blocks stay as text; the box-drawing shadow is toned down, as on the real hero.
+const letters = (rows: string[]) => rows.map((r) => r.replace(/[^█ ]+/g, (m) => `<b>${m}</b>`)).join('\n');
+// The About statement's staggered indents, as in About.astro.
+const indents = [4, 0, 6, 2, 5, 1];
+
+const nav: [string, string][] = [
+  [t.nav.about, '#about'],
+  [t.nav.experience, '#experience'],
+  [t.nav.work, '#work'],
+  [t.nav.contact, '#contact'],
+];
+
+// The live field, frozen: a few dithered bars at the lattice's angles.
+const field = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' width='420' height='340'><defs><pattern id='d' width='6' height='7' patternUnits='userSpaceOnUse'><rect width='4' height='5' fill='#0b0c0b' fill-opacity='.3'/></pattern></defs><g fill='url(#d)'><rect x='40' y='30' width='18' height='110' transform='rotate(14 49 85)'/><rect x='170' y='150' width='150' height='18' transform='rotate(-8 245 159)'/><rect x='330' y='40' width='16' height='90' transform='rotate(-24 338 85)'/><rect x='70' y='230' width='120' height='16' transform='rotate(6 130 238)'/><rect x='300' y='250' width='16' height='70' transform='rotate(30 308 285)'/></g></svg>`,
+)}")`;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{t.twin.title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href={new URL(home, Astro.site)} />
+    {/* The same stylesheet URL as the real page, so it and its fonts come from the cache. */}
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500&family=Xanh+Mono&display=swap"
+    />
+    {/* A compact copy of global.css's rules for these sections; class names are short to keep it light. */}
+    <style is:inline set:html={`
+@font-face{font-family:'JetBrains Mono';font-weight:400;font-display:block;src:url('/fonts/jetbrains-mono-glyphs-400.woff2') format('woff2');unicode-range:U+2190-21FF,U+2304,U+2500-259F,U+25BE,U+25D4}
+:root{--g:#4de74c;--p:#f2f4f0;--i:#0b0c0b;--gut:clamp(16px,2.2vw,32px);--hh:56px}
+.gr{--bg:var(--g);--fg:var(--i);--ln:rgb(11 12 11/.9);--soft:rgb(11 12 11/.68)}
+.pa{--bg:var(--p);--fg:var(--i);--ln:rgb(11 12 11/.85);--soft:rgb(11 12 11/.62)}
+.bk{--bg:#050605;--fg:var(--p);--ln:rgb(242 244 240/.28);--soft:rgb(242 244 240/.6)}
+.gr,.pa,.bk{background:var(--bg);color:var(--fg)}
+*{box-sizing:border-box}
+html{scroll-padding-top:var(--hh)}
+body{margin:0;background:var(--p);font:16px/1.45 Archivo,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}p,ol,ul,dl,dd,h1,h2,h3{margin:0;padding:0}ol,ul{list-style:none}
+.m{font-family:'Xanh Mono',ui-monospace,monospace;font-size:13px;letter-spacing:.02em;text-transform:uppercase;line-height:1.3;font-weight:400}
+.pl{display:inline-flex;align-items:center;height:1.7em;padding:0 .7em;border:1.5px solid var(--g);border-radius:999px;font-size:12px;white-space:nowrap}
+.hd{position:fixed;inset:0 0 auto;z-index:1;height:var(--hh);padding:0 var(--gut);display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);align-items:center}
+.hd>:first-child{grid-column:1/span 3}.st{grid-column:4/span 3}.st i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px}
+.nv{grid-column:7/span 4;display:flex;gap:22px}.en{grid-column:11/span 2;justify-self:end;display:flex;align-items:center;gap:16px}
+.cta{white-space:nowrap;font-size:13px;font-weight:600;padding:7px 12px;border-radius:6px;background:var(--i);color:var(--g)}
+.hero{min-height:100svh;padding:calc(var(--hh) + var(--gut)) var(--gut) var(--gut);display:grid;grid-template-rows:auto 1fr auto auto;background:var(--g) ${field}}
+.top{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);align-items:start}
+.top>*{background:var(--g)}.meta{grid-column:1/span 3;justify-self:start;padding:0 8px 4px 0}
+.pitch{grid-column:4/span 3;justify-self:start;padding:4px 8px 6px 0;font-size:15px;line-height:1.35;font-weight:500;max-width:32ch}
+.ix{grid-column:8/span 5;border-bottom:1px solid var(--i)}.ix li{border-top:1px solid var(--i)}
+.ix a{display:grid;grid-template-columns:3.2em 1fr 1.4fr auto;gap:12px;align-items:baseline;padding:7px 6px}
+.ix a:hover,.cl a:hover{background:var(--i);color:var(--g)}.lb{font-weight:600;font-size:15px}.nt{font-size:13px;color:var(--soft)}.ix a:hover .nt{color:inherit}
+h1{align-self:end;display:grid;margin:5vh 0 3vh;container-type:inline-size;font-weight:400}
+pre{margin:0;width:max-content;font:400 calc(80cqw / var(--cols) / .6)/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:0}
+pre b{font-weight:400;opacity:.45}pre+pre{justify-self:end;margin-top:.4em}
+.ft{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--i);background:var(--g);margin:0 calc(var(--gut) * -1) calc(var(--gut) * -1);padding:10px var(--gut) var(--gut)}
+.u{text-decoration:underline;text-underline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sec{padding:clamp(80px,12vw,180px) var(--gut)}
+.sh{display:flex;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--ln);margin-bottom:clamp(40px,7vw,96px)}.sh>:nth-child(3){margin-left:auto}
+.sm{display:grid;font-size:clamp(46px,9.4vw,168px);font-weight:680;font-variation-settings:'wdth' 84;line-height:.9;letter-spacing:-.04em;margin-bottom:clamp(64px,10vw,160px)}
+.sm span{margin-left:calc(var(--n) * (100% / 12));padding-bottom:.04em}.sm b{font-weight:inherit}.sm span:nth-child(even) b{background:var(--g);padding:0 .08em;margin-left:-.08em}
+.ab{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:40px}
+.now{grid-column:1/span 4;grid-row:1;align-self:start;border-bottom:1px solid var(--ln)}
+.now div{display:grid;grid-template-columns:9em 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--ln)}.now dt{color:var(--soft);padding-top:2px}
+.tx{grid-column:6/span 6;display:grid;gap:1.1em;font-size:clamp(18px,1.6vw,24px);line-height:1.4;font-weight:450;max-width:40ch}
+#experience{padding-top:0}.jb{border-bottom:1px solid var(--ln)}
+.jb>li{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--gut);row-gap:10px;padding:26px 0 30px;border-top:1px solid var(--ln)}
+.jb .m{padding-top:.5em}.jb .m+.m{grid-column:2/span 2}
+.jb h3{grid-column:4/span 5;font-size:clamp(22px,2.5vw,38px);font-weight:620;font-variation-settings:'wdth' 88;line-height:1.05;letter-spacing:-.02em}
+.jb h3 span{font-weight:400;color:var(--soft)}.jb p{grid-column:4/span 5;max-width:58ch;color:var(--soft)}
+.tg{grid-column:10/span 3;grid-row:1/span 2;display:flex;flex-wrap:wrap;gap:6px;align-content:start;justify-content:flex-end}.tg .m{padding-top:0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:14px 8px;border-top:1px solid var(--ln);vertical-align:baseline}
+thead th{color:var(--soft);border-top:0;padding-top:0;font-weight:400}tbody th{font-size:clamp(20px,2vw,28px);font-weight:600;font-variation-settings:'wdth' 88;letter-spacing:-.01em}
+tbody tr:last-child>*{border-bottom:1px solid var(--ln)}tbody tr:hover{background:var(--g);color:var(--i)}td:last-child{text-align:right}
+#contact{min-height:100svh;padding:clamp(80px,10vw,140px) var(--gut) var(--gut);display:flex;flex-direction:column}#contact .pl{border-color:var(--i)}
+.ml{align-self:flex-start;font-size:clamp(40px,8.6vw,164px);font-weight:640;font-variation-settings:'wdth' 66;line-height:.9;letter-spacing:-.035em;overflow-wrap:anywhere;border-bottom:.06em solid;margin:18px 0 clamp(48px,8vw,120px)}
+.cl{margin-top:auto;border-bottom:1px solid var(--ln);margin-bottom:40px}.cl li{border-top:1px solid var(--ln)}
+.cl a{display:grid;grid-template-columns:3fr 8fr auto;gap:var(--gut);align-items:baseline;padding:12px 6px;font-size:clamp(18px,1.8vw,26px);font-weight:560}
+.fo{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;font-size:12px}.fo i{font-style:italic;text-transform:none}
+@media (max-width:1100px){.st{display:none}.nv{grid-column:4/span 6}.meta{grid-column:1/span 4}.pitch{grid-column:5/span 4}.ix{grid-column:1/-1;margin-top:28px}.ix a{grid-template-columns:3.2em 10em 1fr auto}}
+@media (max-width:760px){:root{--hh:52px}.m{font-size:12px}.nv,.nt,.ft>:first-child,.sk{display:none}.hd>:first-child{grid-column:1/span 6}.en{grid-column:7/span 6}.top{display:flex;flex-direction:column;gap:16px}.ix{margin-top:12px;align-self:stretch}.ix a{grid-template-columns:2.6em 1fr auto}pre{font-size:calc(100cqw / var(--cols) / .6)}.sm span{margin-left:calc(var(--n) * (100% / 24))}.ab,.jb>li{display:flex;flex-direction:column}.jb .m:first-child{display:none}.tg{justify-content:flex-start}.cl a{grid-template-columns:1fr auto}.cl a>:nth-child(2){grid-column:1;grid-row:2;font-size:16px}.cl a>:nth-child(3){grid-row:1/span 2}}
+`} />
+  </head>
+  <body>
+    {/* Every link leaves the twin for the real page (target _top, also when it plays on the TV). */}
+    <header class="hd gr">
+      <a class="m" href={home} target="_top">{profile.firstName[0]}{profile.lastName[0]}/PORTFOLIO</a>
+      {profile.available && <p class="st m"><i></i>{t.header.status}</p>}
+      <nav class="nv m">{nav.map(([label, hash]) => <a href={home + hash} target="_top">{label}</a>)}</nav>
+      <div class="en">
+        <a class="m" href={`/${other}/`} target="_top" hreflang={other} lang={other}>{site(other).switchLabel}</a>
+        <a class="cta" href={`mailto:${profile.email}`} target="_top">{t.header.cta}</a>
+      </div>
+    </header>
+    <main>
+      <section class="hero" id="top">
+        <div class="top">
+          <p class="meta m">({t.hero.portfolio} ©{year})<br />{profile.role}</p>
+          <p class="pitch">{t.pitch}</p>
+          <ol class="ix">
+            {
+              heroIndex(locale).map(([no, label, note, hash]) => (
+                <li>
+                  <a href={home + hash} target="_top">
+                    <span class="m">{no}</span>
+                    <span class="lb">{label}</span>
+                    <span class="nt">{note}</span>
+                    <span class="m" aria-hidden="true">↘</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+        <h1 style={`--cols:${cols}`}>
+          <span class="sr">{profile.firstName} {profile.lastName}</span>
+          {names.map((n) => <pre aria-hidden="true" set:html={letters(n.rows)} />)}
+        </h1>
+        <p class="ft m">
+          <span>{t.hero.basedIn} {t.location}</span>
+          <span>--:--:-- {t.hero.local}</span>
+          <span>{t.hero.scroll}</span>
+        </p>
+      </section>
+
+      <section class="sec pa" id="about">
+        <h2 class="sh"><span class="pl m">01</span><span class="m">{t.nav.about}</span></h2>
+        <p class="sm" aria-label={t.statement.join(' ')}>
+          {t.statement.map((line, i) => <span style={`--n:${indents[i % indents.length]}`} aria-hidden="true"><b>{line}</b></span>)}
+        </p>
+        <div class="ab">
+          <div class="tx">{t.about.map((p) => <p>{p}</p>)}</div>
+          <dl class="now">
+            {
+              t.now.map(([k, v]) => (
+                <div>
+                  <dt class="m">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </section>
+
+      <section class="sec pa" id="experience">
+        <h2 class="sh">
+          <span class="pl m">02</span><span class="m">{t.nav.experience}</span>
+          <a class="m" href={profile.resumeUrl} target="_top">{t.experience.resume}</a>
+        </h2>
+        <ol class="jb">
+          {
+            t.experience.jobs.map((job, i) => (
+              <li>
+                <span class="m">{pad(i + 1)}</span>
+                <span class="m">{job.start} – {job.end}</span>
+                <h3>{job.role} <span>@ {job.company}</span></h3>
+                <p>{job.summary}</p>
+                <ul class="tg" aria-label={t.experience.tools}>{job.tags.map((tag) => <li class="pl m">{tag}</li>)}</ul>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      {/* Work without the TV (no TV inside the TV): just its index, every row out to the real thing. */}
+      <section class="sec bk" id="work">
+        <h2 class="sh">
+          <span class="pl m">03</span><span class="m">{t.nav.work}</span>
+          <span class="m">{pad(demoCount(projects))} {t.work.liveDemos}</span>
+        </h2>
+        <table>
+          <thead class="m">
+            <tr>
+              <th scope="col">{t.work.cols.no}</th>
+              <th scope="col">{t.work.cols.project}</th>
+              <th scope="col">{t.work.cols.type}</th>
+              <th scope="col" class="sk">{t.work.cols.stack}</th>
+              <th scope="col">{t.work.cols.year}</th>
+              <th scope="col"><span class="sr">{t.work.cols.link}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              projects.map((p, i) => (
+                <tr>
+                  <td class="m">{pad(i + 1)}</td>
+                  <th scope="row">
+                    <a href={p.preview === 'twin' ? `${home}#work` : p.href} target="_top">{p.title}</a>
+                  </th>
+                  <td class="m">{p.kind}</td>
+                  <td class="m sk">{p.stack.join(' / ')}</td>
+                  <td class="m">{p.year}</td>
+                  <td class="m" aria-hidden="true">↗</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section class="gr" id="contact">
+        <h2 class="sh"><span class="pl m">04</span><span class="m">{t.nav.contact}</span></h2>
+        <p class="m">&gt; say --hello</p>
+        <a class="ml" href={`mailto:${profile.email}`} target="_top">{profile.email}</a>
+        <ul class="cl">
+          {
+            t.contact.links.map((l) => (
+              <li>
+                <a href={l.href} {...out(l.href)}>
+                  <span class="m">{l.label}</span>
+                  <span>{l.handle}</span>
+                  <span class="m" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <footer class="fo m">
+          <span>© {year} {profile.firstName} {profile.lastName}</span>
+          <span>{t.contact.builtWith} · <a class="u" href={profile.sourceUrl} {...out(profile.sourceUrl)}>{t.contact.source} ↗</a></span>
+          <span>{t.contact.palette} <i>Cyberfeminism Index</i> (2023)</span>
+          <a class="u" href={`${home}#work`} target="_top">{t.twin.note}</a>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>
