@@ -38,6 +38,9 @@
 
   --gutter: clamp(16px, 2.2vw, 32px);
   --header-h: 56px;
+  /* The screen's height for layout. On touch screens Base.astro pins it in px, so a
+     browser toolbar showing or hiding can't resize the page under the reader (#35). */
+  --screen-h: 100svh;
   --ease: cubic-bezier(0.7, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -153,7 +156,7 @@ ol, ul { list-style: none; }
   --ascii-faint: rgb(11 12 11 / 0.2);
   --ascii-accent: var(--paper);
   position: relative;
-  min-height: 100svh;
+  min-height: var(--screen-h);
   padding: calc(var(--header-h) + var(--gutter)) var(--gutter) var(--gutter);
   display: grid;
   grid-template-rows: auto 1fr auto auto;
@@ -184,7 +187,7 @@ ol, ul { list-style: none; }
 .hero__name {
   align-self: end;
   display: grid;
-  margin: 5vh 0 3vh;
+  margin: calc(var(--screen-h) * 0.05) 0 calc(var(--screen-h) * 0.03);
   container-type: inline-size;
   font-weight: 400;
 }
@@ -233,7 +236,7 @@ ol, ul { list-style: none; }
   grid-area: 2 / 1;
   align-self: start;
   justify-self: start;
-  margin-top: clamp(24px, 5vh, 56px);
+  margin-top: clamp(24px, calc(var(--screen-h) * 0.05), 56px);
   padding: 8px 12px;
   background: var(--ink);
   color: var(--green);
@@ -394,7 +397,7 @@ a.section__aside:hover { text-decoration: underline; text-underline-offset: 3px;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  min-height: 100svh;
+  min-height: var(--screen-h);
   padding: clamp(80px, 10vw, 140px) var(--gutter) var(--gutter);
   display: flex;
   flex-direction: column;

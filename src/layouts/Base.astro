@@ -47,6 +47,30 @@ const ogLocale = (l: Locale) => (l === 'es' ? 'es_MX' : 'en_US');
     <meta name="twitter:image" content={imageUrl} />
     <meta name="twitter:image:alt" content={title} />
     <script is:inline>document.documentElement.classList.add("js")</script>
+    <script is:inline>
+      // Touch screens: pin --screen-h (global.css) to the height the page opened at. A toolbar
+      // showing or hiding changes the height alone, by 130px at the most; a browser that resizes
+      // the page for it (Brave on iOS did, up to 1.95 and on any iOS before 26) took 100svh along
+      // and the page jumped under the reader (#35). So it's refitted only for what a toolbar can't
+      // do: a new width (the phone turned) or a height further off than that (a split screen, a
+      // window resized). A page restored from the back-forward cache heard none of it: pageshow.
+      if (matchMedia('(hover: none)').matches) {
+        const root = document.documentElement;
+        const TOOLBAR = 150;
+        let width, height;
+        const fit = () => {
+          // Zoomed in, iOS may report the visible part of the page, not the screen.
+          if (!innerHeight || window.visualViewport?.scale > 1.01) return;
+          if (root.clientWidth === width && Math.abs(innerHeight - height) <= TOOLBAR) return;
+          width = root.clientWidth;
+          height = innerHeight;
+          root.style.setProperty('--screen-h', height + 'px');
+        };
+        fit();
+        addEventListener('resize', fit);
+        addEventListener('pageshow', fit);
+      }
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

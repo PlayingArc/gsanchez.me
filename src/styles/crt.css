@@ -65,7 +65,7 @@
 .crt {
   --ar: calc(1200 / 1282);
   position: relative;
-  width: min(100cqw, max(380px, 100svh - var(--header-h) - 70px) * var(--ar));
+  width: min(100cqw, max(380px, var(--screen-h) - var(--header-h) - 70px) * var(--ar));
 }
 .crt__hit { position: absolute; inset: 0; pointer-events: none; } /* only the tube takes clicks */
 
@@ -318,7 +318,7 @@
 /* ------------------------------------------------------------------ narrow screens */
 @media (max-width: 960px) {
   .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tv' 'placard'; }
-  .crt { width: min(100cqw, max(300px, 100svh - var(--header-h) - 170px) * var(--ar)); }
+  .crt { width: min(100cqw, max(300px, var(--screen-h) - var(--header-h) - 170px) * var(--ar)); }
   .placard { padding-bottom: 0; }
 }
 @media (max-width: 640px) {

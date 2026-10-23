@@ -32,6 +32,8 @@ const SHAPES_RAMP = '@%#*+=-:.';
 // Heavy glyphs hug the bars, then thin out into empty space.
 const BARS_RAMP = '█▓▒#×+=:·        ';
 const BARS_HEAVY = 3;
+// 30 fps, with a little slack so a 60 Hz frame that lands a hair early still counts.
+const TOUCH_FRAME = 1000 / 30 - 4;
 
 const sdBox = (px: number, py: number, w: number, h: number) => {
   const qx = Math.abs(px) - w;
@@ -72,6 +74,7 @@ export class AsciiField {
   private last = performance.now();
   private lastY = scrollY;
   private energy = 0;
+  private drawn = 0;
   private pointer = { x: 0, y: 0, tx: 0, ty: 0, on: 0, target: 0 };
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private colors: { ink: string; faint: string; accent: string };
@@ -166,10 +169,15 @@ export class AsciiField {
 
   private start() {
     if (this.reduced || this.raf) return;
-    const loop = () => {
+    const loop = (now: number) => {
       this.raf = 0;
       if (!this.visible || document.hidden) return;
-      this.draw();
+      // Touch: every other frame at 60 Hz. A draw was about 80% of an emulated phone's main
+      // thread while scrolling (#35), and the glyphs step a cell at a time anyway.
+      if (!this.touch || now - this.drawn >= TOUCH_FRAME) {
+        this.drawn = now;
+        this.draw();
+      }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
