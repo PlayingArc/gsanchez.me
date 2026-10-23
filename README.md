@@ -7,6 +7,7 @@ npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
 npm test         # builds, then checks dist/ (tests/*.test.mjs; headless /usr/bin/chromium, CHROME=... to override)
+npm run fonts:google  # re-download the self-hosted Google Fonts into public/fonts/google/ (after changing FAMILIES)
 ```
 
 ## Where things live
