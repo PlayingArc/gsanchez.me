@@ -5,11 +5,12 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { buildEnv } from './build-env.mjs';
 
 const REPO = 'https://github.com/PlayingArc/GSL.Tortiregias.AppTarimasWalmart.git';
 const target = resolve('public/demos/tarimas');
 
-const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
+const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: buildEnv() });
 
 const url = 'https://gsanchez.me/demos/tarimas/';
 const title = 'App Tarimas: etiquetas de tarimas para Walmart';

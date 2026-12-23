@@ -1,18 +1,21 @@
 // Rebuilds the Money on Rails demo (`npm run demo:build`) and copies each language to
 // public/{en,es}/demos/money-on-rails/, so the TV can play it live from this site.
 // Builds from a fresh clone of the repo's main branch, or from a local checkout set in MONEY_DIR.
-// Then gives each screen gsanchez.me's description, canonical and share tags. `--meta-only` does just that.
+// Then gives each screen gsanchez.me's description, canonical and share tags, and allows its inline
+// scripts by hash in public/_headers. `--meta-only` does just that.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { buildEnv } from './build-env.mjs';
 
 const REPO = 'https://github.com/PlayingArc/money-on-rails.git';
 const locales = ['en', 'es'];
 const target = (l) => resolve(`public/${l}/demos/money-on-rails`);
 const screens = ['index', 'overview', 'money-flow', 'plan', 'plan-quality', 'settings'];
 
-const run = (cmd, args, cwd, env) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
+const run = (cmd, args, cwd, env) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: { ...buildEnv(), ...env } });
 
 const copy = {
   en: {
@@ -68,8 +71,33 @@ function addMeta() {
   }
 }
 
+// The CSP allows this export's inline scripts by hash, so nothing else inline can run on its pages.
+function addCsp() {
+  const hashes = new Set();
+  for (const l of locales) {
+    for (const f of readdirSync(target(l), { recursive: true }).filter((f) => f.endsWith('.html'))) {
+      const file = join(target(l), f);
+      for (const [, body] of readFileSync(file, 'utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+        hashes.add(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
+      }
+    }
+  }
+  const file = resolve('public/_headers');
+  let n = 0;
+  const headers = readFileSync(file, 'utf8').replace(
+    /^(\/(?:en|es)\/demos\/money-on-rails\/\*\n  ! Content-Security-Policy\n  Content-Security-Policy: .*?script-src )[^;]+/gm,
+    (_, before) => (n++, `${before}'self' ${[...hashes].sort().join(' ')}`),
+  );
+  if (n !== locales.length) throw new Error(`Expected a Money on Rails CSP per language in ${file}, found ${n}`);
+  const long = headers.split('\n').find((line) => line.length > 2000);
+  if (long) throw new Error(`A line in ${file} is over Cloudflare's 2,000 characters: ${long.slice(0, 80)}…`);
+  writeFileSync(file, headers);
+  console.log(`${hashes.size} inline script hashes written to ${file}`);
+}
+
 if (process.argv.includes('--meta-only')) {
   addMeta();
+  addCsp();
   process.exit(0);
 }
 
@@ -95,6 +123,7 @@ try {
     console.log(`Money on Rails demo (${l}) copied to ${target(l)}`);
   }
   addMeta();
+  addCsp();
 } finally {
   if (scratch) rmSync(scratch, { recursive: true, force: true });
 }
