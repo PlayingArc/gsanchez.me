@@ -52,7 +52,7 @@ Done when: every row of the change is edited or checked, and `rg -i '<old name o
 `resume/resume.html` follows site.ts's English copy: it may be terser, never contradicting it. Selected Projects lists every project on the site, **including the site itself** (gsanchez.me, the last of `work.projects`, linking the public mirror); never drop an entry to make the page fit. If `npm run resume` reports overflow, tighten wording or spacing instead. It is public (the repo is mirrored): no phone number, and the only email is `hello@gsanchez.me`.
 
 ```
-npm run resume    # prints to public/gerardo-sanchez-resume.pdf; CHROME=... to override /usr/bin/chromium
+npm run resume    # prints to public/gerardo-sanchez-resume.pdf; CHROME=... to override Playwright's Chromium
 ```
 
 The script fails if the content overflows one Letter page; trim copy until it passes.

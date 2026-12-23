@@ -5,12 +5,33 @@ https://:preview.gsanchez.me/*
   X-Robots-Tag: noindex
 
 # Every host, previews included, so a preview shows anything these would break (#59).
+# The CSP only reports for now (to the console; there is no report endpoint): enforce it once
+# a preview runs clean. Scripts are our own files plus, by hash, the inline ones Astro builds
+# (the "js" class in Base.astro and the three language redirects from LanguageRedirect.astro);
+# tests/carry-over.test.mjs fails when one changes and its hash here doesn't. Inline styles are
+# for the style attributes, data: images for the CSS's SVG noise and select arrows, and the
+# TV's iframes are same-origin. Fonts are self-hosted (public/fonts/google), so no Google origins.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U=' 'sha256-xEMRRTz6oY2/+52ytDy4nfmo1ruqFmV5EXUm0UV4iBI=' 'sha256-cpjgph0iMuquLF0f8agQ4Iyo+2OvpshsaSGPhRxeSzc=' 'sha256-ZFN3RynP9uBYtzP84ZOx0g3z7S5Pas3gyk7hrdF29mE='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# The Money on Rails demo is a synced Next.js export (npm run sync:money) whose inline scripts
+# change with every build, so its pages allow inline scripts instead, and YNAB's badge image.
+/en/demos/money-on-rails/*
+  ! Content-Security-Policy-Report-Only
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://api.ynab.com; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+/es/demos/money-on-rails/*
+  ! Content-Security-Policy-Report-Only
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://api.ynab.com; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # HSTS on the production host only, without includeSubDomains or preload, so previews and
-# other subdomains are never pinned to it. No CSP yet: the TV's live iframes, the inline
-# scripts and style attributes, and Google Fonts need a policy worked out and tested first.
+# other subdomains are never pinned to it.
 https://gsanchez.me/*
   Strict-Transport-Security: max-age=31536000
+
+# The self-hosted Google Fonts files carry Google's version in their name (archivo-v25-latin.woff2),
+# so new font data means a new name and these can be cached for good. Only the .woff2 files:
+# fonts.css keeps its name, so it keeps the default revalidation.
+/fonts/google/*.woff2
+  Cache-Control: public, max-age=31536000, immutable

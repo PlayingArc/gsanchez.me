@@ -1,5 +1,5 @@
 ---
-import { site, type Locale } from '../data/site';
+import { site, translate, type Locale } from '../data/site';
 
 interface Props {
   locale: Locale;
@@ -35,7 +35,7 @@ const indents = [4, 0, 6, 2, 5, 1];
         t.now.map(([k, v]) => (
           <div>
             <dt class="mono">{k}</dt>
-            <dd>{v}</dd>
+            <dd translate={translate(v)}>{v}</dd>
           </div>
         ))
       }

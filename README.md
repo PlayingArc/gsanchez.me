@@ -6,7 +6,9 @@ One-page portfolio built with [Astro](https://astro.build). The build is static,
 npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
-npm test         # builds, then runs tests/ in headless /usr/bin/chromium (CHROME=... to override)
+npm test         # builds, then checks dist/ (tests/*.test.mjs; in Playwright's Chromium, CHROME=... to override)
+npx playwright-core install chromium   # once, and after a playwright-core update
+npm run fonts:google  # re-download the self-hosted Google Fonts into public/fonts/google/ (after changing FAMILIES)
 ```
 
 ## Where things live
@@ -41,7 +43,7 @@ TARIMAS_DIR=../path/to/checkout npm run sync:tarimas   # or builds a local check
 `public/gerardo-sanchez-resume.pdf` is printed from `resume/resume.html`, whose facts follow `src/data/site.ts` (it may be terser, never contradict it). It is public: no phone number. After editing the HTML:
 
 ```
-npm run resume                          # headless /usr/bin/chromium; fails if it runs past one page
+npm run resume                          # in Playwright's Chromium; fails if it runs past one page
 CHROME=/path/to/chrome npm run resume   # another browser
 ```
 

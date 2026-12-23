@@ -1,5 +1,5 @@
 // #35: the ?scroll-log recorder for the phone test (src/scripts/scroll-log.ts).
-//   npm test                         # builds, then drives /usr/bin/chromium
+//   npm test                         # builds, then drives Playwright's Chromium
 //   DIST=/other/dist node --test tests/scroll-log.test.mjs
 // It must catch a jump and name the script that caused it, cost visitors nothing without the
 // flag, and never move the page itself.
@@ -25,7 +25,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium' });
+  browser = await chromium.launch({ executablePath: process.env.CHROME });
 });
 
 after(async () => {

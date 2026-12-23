@@ -446,6 +446,12 @@ const copy: Record<Locale, Copy> = {
 
 export const site = (locale: Locale) => copy[locale];
 
+// Product names a browser's page translation must leave alone ("Dinero sobre rieles"), so any
+// element that is just one of them gets translate="no" (#59). Fictional companies are named in
+// their dashboards' markup (RetailDashboard.astro, ClinicDashboard.astro, dashboards.ts).
+const names = ['Money on Rails', 'App Tarimas', 'gsanchez.me'];
+export const translate = (text: string) => (names.includes(text) ? 'no' : undefined);
+
 // "n live demos" (hero note, Work header) counts the demos, not this site's own channel.
 export const demoCount = (projects: Project[]) => projects.filter((p) => p.preview !== 'twin').length;
 

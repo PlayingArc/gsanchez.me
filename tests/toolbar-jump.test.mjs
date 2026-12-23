@@ -1,5 +1,5 @@
 // #35: on a phone the page must not move when the browser's toolbar shows or hides.
-//   npm test                         # builds, then drives /usr/bin/chromium
+//   npm test                         # builds, then drives Playwright's Chromium
 //   CHROME=/path/to/chrome npm test
 // A folding toolbar changes the viewport's height and nothing else. Brave on iOS resized the
 // page itself when it folded its bars (up to 1.95, and still on any iOS before 26; see
@@ -37,7 +37,8 @@ before(async () => {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   origin = `http://127.0.0.1:${server.address().port}`;
   // Playwright switches the back-forward cache off; the restore test below needs it.
-  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] });
+  // So does the headless shell it launches by default: 'chromium' is the full browser.
+  browser = await chromium.launch({ channel: 'chromium', executablePath: process.env.CHROME, ignoreDefaultArgs: ['--disable-back-forward-cache'] });
 });
 
 after(async () => {

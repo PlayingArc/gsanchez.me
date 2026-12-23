@@ -1,7 +1,7 @@
 // #35: what the page costs the phone's main thread while it scrolls. The ASCII fields
 // (ascii-field.ts) were measured at about 80% of it on an emulated phone with 4x CPU
 // throttling, redrawing at the display's full rate; on touch they draw at 30 fps.
-//   npm test                         # builds, then drives /usr/bin/chromium
+//   npm test                         # builds, then drives Playwright's Chromium
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -24,7 +24,7 @@ before(async () => {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium' });
+  browser = await chromium.launch({ executablePath: process.env.CHROME });
 });
 
 after(async () => {
