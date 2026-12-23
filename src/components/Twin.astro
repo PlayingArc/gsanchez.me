@@ -3,7 +3,7 @@
 // hero, About, Experience, the Work index and Contact, from the same copy in site.ts. Plain HTML
 // and inline CSS: no script, no ASCII canvas, no clock, no TV, no iframe, so the page inside the
 // page is never the page itself. It reuses the fonts the real page has already cached.
-import { demoCount, heroIndex, otherLocale, profile, site, type Locale } from '../data/site';
+import { demoCount, heroIndex, otherLocale, profile, site, translate, type Locale } from '../data/site';
 import { asciiRows } from '../lib/ascii-type';
 
 interface Props {
@@ -164,7 +164,7 @@ tbody tr:last-child>*{border-bottom:1px solid var(--ln)}tbody tr:hover{backgroun
               t.now.map(([k, v]) => (
                 <div>
                   <dt class="m">{k}</dt>
-                  <dd>{v}</dd>
+                  <dd translate={translate(v)}>{v}</dd>
                 </div>
               ))
             }
@@ -215,7 +215,7 @@ tbody tr:last-child>*{border-bottom:1px solid var(--ln)}tbody tr:hover{backgroun
                 <tr>
                   <td class="m">{pad(i + 1)}</td>
                   <th scope="row">
-                    <a href={p.preview === 'twin' ? `${home}#work` : p.href} target="_top">{p.title}</a>
+                    <a href={p.preview === 'twin' ? `${home}#work` : p.href} target="_top" translate={translate(p.title)}>{p.title}</a>
                   </th>
                   <td class="m">{p.kind}</td>
                   <td class="m sk">{p.stack.join(' / ')}</td>

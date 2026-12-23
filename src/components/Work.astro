@@ -1,5 +1,5 @@
 ---
-import { demoCount, site, type Locale, type Project } from '../data/site';
+import { demoCount, site, translate, type Locale, type Project } from '../data/site';
 import { renderDash } from '../scripts/dashboards';
 import { CRT } from '../scripts/crt-set';
 import '../styles/screens.css';
@@ -44,7 +44,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
                   <b>{ch(i)}</b> / {String(projects.length).padStart(2, '0')}
                 </p>
                 <h3 class="panel__title">
-                  <span data-scramble-child>{p.title}</span>
+                  <span data-scramble-child translate={translate(p.title)}>{p.title}</span>
                 </h3>
                 <p class="panel__summary">{p.summary}</p>
                 <dl class="panel__spec">
@@ -93,7 +93,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
               projects.map((p, i) => (
                 <button type="button" class="pager__tick" data-crt-go={i} aria-label={`CH ${ch(i)} — ${p.title}`}>
                   <span class="mono">{ch(i)}</span>
-                  <small>{p.title}</small>
+                  <small translate={translate(p.title)}>{p.title}</small>
                 </button>
               ))
             }
@@ -181,7 +181,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
               <td class="mono">{String(i + 1).padStart(2, '0')}</td>
               <th scope="row">
                 <a href={goTo(p)} data-scramble-hover data-launch={i}>
-                  <span data-scramble-target>{p.title}</span>
+                  <span data-scramble-target translate={translate(p.title)}>{p.title}</span>
                 </a>
               </th>
               <td class="mono">{p.kind}</td>

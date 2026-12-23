@@ -6,6 +6,7 @@ One-page portfolio built with [Astro](https://astro.build). The build is static,
 npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
+npm test         # builds, then checks dist/ (tests/*.test.mjs; headless /usr/bin/chromium, CHROME=... to override)
 ```
 
 ## Where things live
