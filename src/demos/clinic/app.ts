@@ -41,6 +41,7 @@ export function mountClinic(root: HTMLElement) {
   const widthOf = (el: HTMLElement) => Math.max(260, Math.floor(el.clientWidth));
 
   // ------------------------------------------------------------------ filters
+  $('.dz-filters').addEventListener('submit', (e) => e.preventDefault());
   const fClinic = $<HTMLSelectElement>('[data-filter="clinic"]');
   const fTreatment = $<HTMLSelectElement>('[data-filter="treatment"]');
   const fFrom = $<HTMLSelectElement>('[data-filter="from"]');

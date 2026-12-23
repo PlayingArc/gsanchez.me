@@ -33,6 +33,7 @@ export function mountRetail(root: HTMLElement) {
   const widthOf = (el: HTMLElement) => Math.max(260, Math.floor(el.clientWidth));
 
   // ------------------------------------------------------------------ filters
+  $('.dz-filters').addEventListener('submit', (e) => e.preventDefault());
   const fStore = $<HTMLSelectElement>('[data-filter="store"]');
   const fChannel = $<HTMLSelectElement>('[data-filter="channel"]');
   const fCategory = $<HTMLSelectElement>('[data-filter="category"]');
