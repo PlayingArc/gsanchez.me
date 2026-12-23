@@ -48,11 +48,8 @@ const field = `url("data:image/svg+xml,${encodeURIComponent(
     <title>{t.twin.title}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="canonical" href={new URL(home, Astro.site)} />
-    {/* The same stylesheet URL as the real page, so it and its fonts come from the cache. */}
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500&family=Xanh+Mono&display=swap"
-    />
+    {/* The same stylesheet as the real page, so it and its fonts come from the cache. */}
+    <link rel="stylesheet" href="/fonts/google/fonts.css" />
     {/* A compact copy of global.css's rules for these sections; class names are short to keep it light. */}
     <style is:inline set:html={`
 @font-face{font-family:'JetBrains Mono';font-weight:400;font-display:block;src:url('/fonts/jetbrains-mono-glyphs-400.woff2') format('woff2');unicode-range:U+2190-21FF,U+2304,U+2500-259F,U+25BE,U+25D4}
