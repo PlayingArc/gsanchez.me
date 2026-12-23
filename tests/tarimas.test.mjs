@@ -25,7 +25,7 @@ before(async () => {
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   url = `http://127.0.0.1:${server.address().port}/demos/tarimas/`;
-  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium' });
+  browser = await chromium.launch({ executablePath: process.env.CHROME });
 });
 after(async () => {
   await browser?.close();

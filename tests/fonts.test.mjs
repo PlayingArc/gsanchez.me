@@ -1,6 +1,6 @@
 // Fonts are self-hosted (#59): no page asks Google for anything, every family still loads, the
 // text really renders in it, and the font preloads are the files the page then uses.
-// Runs against dist/ (npm test builds first) in /usr/bin/chromium, or CHROME=/path/to/chrome.
+// Runs against dist/ (npm test builds first) in Playwright's Chromium, or CHROME=/path/to/chrome.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -26,7 +26,7 @@ before(async () => {
   }).listen(0, '127.0.0.1');
   await new Promise((r) => server.once('listening', r));
   origin = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium' });
+  browser = await chromium.launch({ executablePath: process.env.CHROME });
 });
 after(async () => {
   await browser?.close();
