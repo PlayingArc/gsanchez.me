@@ -125,7 +125,7 @@ describe('in the browser', () => {
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     base = `http://127.0.0.1:${server.address().port}`;
     const { chromium } = await import('playwright-core');
-    browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/chromium' });
+    browser = await chromium.launch({ executablePath: process.env.CHROME });
   });
   after(async () => {
     await browser?.close();
