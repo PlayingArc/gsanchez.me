@@ -47,6 +47,16 @@ export type Project = {
   preview: Preview;
 };
 
+// Each project's poster colour on phones (Work.astro), taken from the work itself. Ink is set on it.
+export const POSTER: Record<Preview, string> = {
+  money: '#c9b8ff',
+  tarimas: '#ffc93c',
+  retail: '#8fc1ff',
+  clinic: '#ffa8bd',
+  twin: '#4de74c',
+};
+
+
 type Copy = {
   langName: string; // this language, in itself
   switchLabel: string; // short label for the switcher that leads here

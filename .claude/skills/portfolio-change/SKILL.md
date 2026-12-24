@@ -31,6 +31,7 @@ Walk every row the change touches. Each row lists what to edit; the derived ones
 | Surface | Where | Add / rename / remove a demo or case study | Other changes |
 |---|---|---|---|
 | TV screen | `Preview` type in `src/data/site.ts`, plus a renderer in the `RENDER` map in `src/scripts/dashboards.ts` | add or drop the key and its renderer; rename its labels | — |
+| Poster (phones) | `POSTER` in `src/data/site.ts`: the project's colour, by `Preview` key, with ink set on it; the title breaks after its first word | add, rename or drop its colour, taken from the work itself; look at it at 390px wide in both locales | — |
 | Channel keys | `CRT.keys` in `src/scripts/crt-set.ts` has 4 keys; `Work.astro` only gives keys to the first 4 channels | check the new channel is still reachable (tuner, +/−) | — |
 | Index table, hero count, Work count | derived from `work.projects` in `src/components/Work.astro` and `heroIndex()` / `demoCount()` in `src/data/site.ts` (the site's own channel isn't counted as a demo) | check only | — |
 | Twin | `src/components/Twin.astro`, the static copy of the whole page that gsanchez.me's channel plays; its copy comes from `site.ts`, its CSS is a compact copy of `global.css` | keep the site's channel last | layout or markup change to the header, hero, About, Experience, Work index or Contact: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free and light |

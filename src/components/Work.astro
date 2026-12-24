@@ -1,5 +1,5 @@
 ---
-import { demoCount, site, translate, type Locale, type Project } from '../data/site';
+import { demoCount, POSTER, site, translate, type Locale, type Project } from '../data/site';
 import { renderDash } from '../scripts/dashboards';
 import { CRT } from '../scripts/crt-set';
 import '../styles/screens.css';
@@ -17,6 +17,12 @@ const isLive = (href: string) => href.startsWith('/');
 // This site's own channel plays its twin, but stepping inside it keeps you here: back to the top.
 const isHere = (p: Project) => p.preview === 'twin';
 const goTo = (p: Project) => (isHere(p) ? '#top' : p.href);
+// Titles break after the first word on a phone's poster, sized so the longer line fills it (--len).
+const titleLines = (title: string) => {
+  const cut = title.search(/ |\.(?=me$)/);
+  return cut < 0 ? [title] : [title.slice(0, cut), title.slice(cut)];
+};
+const longest = (title: string) => Math.max(...titleLines(title).map((l) => l.trim().length));
 const pct = (r: { left: number; top: number; width: number; height: number }) =>
   `left:${r.left}%;top:${r.top}%;width:${r.width}%;height:${r.height}%`;
 
@@ -35,17 +41,22 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
     {/* Focusable, so its number keys only work while you're in it. */}
     <div class="stage" data-stage style={`--n:${projects.length}`} role="group" tabindex="0" aria-label={s.label(projects.length)}>
       {/* The channel on air, as an exhibit label, and a pager to flip channels.
-          On narrow screens the stage is a carousel you swipe (crt.css). */}
+          On narrow screens each channel is a poster instead, in a carousel you swipe (crt.css). */}
       <div class="placard">
         <div class="panels" aria-live="polite">
           {
             projects.map((p, i) => (
-              <article class="panel" data-panel={i} hidden={i !== 0}>
+              <article class="panel" data-panel={i} hidden={i !== 0} style={`--tint:${POSTER[p.preview]};--len:${longest(p.title)}`}>
+                <p class="panel__top mono" aria-hidden="true">
+                  <span>{ch(i)}</span>
+                  <span>{p.kind}</span>
+                  <span>{p.year}</span>
+                </p>
                 <p class="panel__count mono">
                   <b>{ch(i)}</b> / {String(projects.length).padStart(2, '0')}
                 </p>
                 <h3 class="panel__title">
-                  <span data-scramble-child translate={translate(p.title)}>{p.title}</span>
+                  {titleLines(p.title).map((line) => <span class="panel__line" translate={translate(p.title)}>{line}</span>)}
                 </h3>
                 <p class="panel__summary">{p.summary}</p>
                 <dl class="panel__spec">
@@ -77,9 +88,11 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
                     </dd>
                   </div>
                 </dl>
+                {/* A phone's poster plays its channel here; crt-set.ts moves it in from the TV. */}
+                <div class="panel__screen" data-screen={i} />
                 <p class="panel__links">
                   <a href={goTo(p)} data-launch={i}>
-                    {t.work.stepInside}
+                    <span class="panel__step">{t.work.stepInside.replace('→', '')}</span>→
                   </a>
                   {p.repo && <a href={p.repo} target="_blank" rel="noopener">{t.work.source} ↗</a>}
                 </p>

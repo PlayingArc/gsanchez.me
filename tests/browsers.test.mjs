@@ -118,26 +118,61 @@ describe('engines', { concurrency: true }, () => {
         await page.close();
       });
 
-      test('on a phone the TV is a carousel: where the swipe rests goes on air', async () => {
-        const page = await open('/en/', { viewport: { width: 390, height: 844 }, hasTouch: true });
-        await toTv(page);
-        const onAir = (i) =>
-          page.waitForFunction((i) => {
-            const on = [...document.querySelectorAll('.crt__ch:not([hidden])')];
-            const tick = document.querySelector('.pager__tick[aria-pressed="true"]');
-            return on.length === 1 && on[0].dataset.crtCh === String(i) && !on[0].style.transform && tick.dataset.crtGo === String(i);
-          }, i);
-        await onAir(0);
-        const left = await page.$eval('.crt', (e) => e.getBoundingClientRect().left);
-        await page.$eval('.stage', (e) => e.scrollBy({ left: 300, behavior: 'smooth' })); // a swipe, short of a full slide
-        await onAir(1);
-        await page.click('.pager__tick[data-crt-go="4"]'); // the last one can snap too
-        await onAir(4);
-        assert.equal(await page.$eval('.crt', (e) => e.getBoundingClientRect().left), left, 'the set stays put');
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'the page itself does not scroll sideways');
-        await page.setViewportSize({ width: 1280, height: 800 }); // out of the carousel, still on the same channel
-        await onAir(4);
-        await page.waitForSelector('[data-panel="4"]:not([hidden])');
+      const phone = { viewport: { width: 390, height: 844 }, hasTouch: true };
+      const toPosters = async (page) => {
+        await page.$eval('.stage', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await inFront(page, 0);
+      };
+      const inFront = (page, i) =>
+        page.waitForFunction((i) => {
+          const on = [...document.querySelectorAll('[data-panel]:not([hidden])')];
+          const tick = document.querySelector('.pager__tick[aria-pressed="true"]');
+          return document.querySelector('.crt.has-signal') && on.length === 1 && on[0].dataset.panel === String(i) && tick?.dataset.crtGo === String(i);
+        }, i);
+
+      test('on a phone each channel is a poster: where the swipe rests goes live', async () => {
+        for (const path of ['/en/', '/es/']) {
+          const page = await open(path, phone);
+          await toPosters(page);
+          await page.waitForSelector('[data-screen="0"] .is-live');
+          // One poster along. (WebKit only snaps after a finger's scroll, so a script has to go all the way.)
+          await page.$eval('.stage', (e) => e.scrollBy({ left: e.querySelector('[data-panel="1"]').offsetLeft - e.querySelector('[data-panel="0"]').offsetLeft, behavior: 'smooth' }));
+          await inFront(page, 1);
+          await page.waitForSelector('[data-screen="1"] .is-live');
+          await page.click('.pager__tick[data-crt-go="4"]'); // the last one can snap too
+          await inFront(page, 4);
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'the page itself does not scroll sideways');
+          const cut = await page.$$eval('.panel__title', (els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+          assert.deepEqual(cut, [], 'every title fits its poster');
+          await page.close();
+        }
+      });
+
+      test('a tap brings a peeking poster to the front, and opens the one in front', async () => {
+        const page = await open('/en/', phone);
+        await toPosters(page);
+        const peek = await page.locator('[data-panel="1"]').boundingBox();
+        await page.touchscreen.tap(peek.x + 10, peek.y + 200);
+        await inFront(page, 1);
+        await page.waitForSelector('[data-screen="1"] .is-live');
+        await page.waitForTimeout(400); // the snap settles
+        const { x, y } = await page.locator('[data-screen="1"]').boundingBox();
+        await page.touchscreen.tap(x + 40, y + 40);
+        await page.waitForURL((u) => u.pathname === '/demos/tarimas/');
+        await page.close();
+      });
+
+      test('the channels move between the posters and the TV as the window crosses over', async () => {
+        const page = await open('/en/', phone);
+        await toPosters(page);
+        await page.click('.pager__tick[data-crt-go="2"]');
+        await inFront(page, 2);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.waitForSelector('.crt__screen [data-crt-ch="2"].is-live:not([hidden])');
+        assert.equal(await page.$$eval('.crt__screen .crt__ch', (els) => els.length), 5);
+        await page.setViewportSize(phone.viewport);
+        await page.waitForSelector('[data-screen="2"] .is-live');
+        await inFront(page, 2);
         await page.close();
       });
 
