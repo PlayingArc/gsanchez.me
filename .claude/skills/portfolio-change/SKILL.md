@@ -73,6 +73,6 @@ Done when: every box is ticked, with the output in the PR body.
 
 ## 6. After merge
 
-The public mirror (PlayingArc/gsanchez.me) updates only when someone runs `scripts/publish-mirror.sh` (it clones `main` itself, cleans and scans it; `DRY_RUN=1` first). Mention in the PR that it needs a publish.
+CI publishes the public mirror (PlayingArc/gsanchez.me) from `main` once the checks pass (`publish-mirror` in `.github/workflows/checks.yml`). So everything merged is public, commit messages included: keep employers' confidential details out of both.
 
-Done when: the PR says whether the mirror needs publishing.
+Done when: the `publish-mirror` job on `main` is green.

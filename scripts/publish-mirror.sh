@@ -14,6 +14,8 @@
 # Tools are only looked up where you say. The default used to be a folder in /tmp, where anyone on
 # the machine can leave a "git" for this script to run with your keys.
 #
+# CI runs this after every push to main whose checks pass (.github/workflows/checks.yml). By hand:
+#
 #   scripts/publish-mirror.sh            # clean, scan, push
 #   DRY_RUN=1 scripts/publish-mirror.sh  # clean and scan only
 set -euo pipefail
