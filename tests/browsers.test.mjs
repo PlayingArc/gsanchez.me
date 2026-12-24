@@ -1,0 +1,160 @@
+// The page in all three engines, under the CSP it ships with. Needs Playwright's own browsers
+// (`npx playwright-core install chromium firefox webkit`); an engine that isn't there is skipped.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import * as playwright from 'playwright-core';
+
+const dist = resolve(import.meta.dirname, '../dist');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.json': 'application/json', '.txt': 'text/plain' };
+const headers = readFileSync(join(dist, '_headers'), 'utf8');
+const csp = (path) => headers.match(new RegExp(`^${path.replaceAll('*', '\\*')}\\n(?:  .*\\n)*?  Content-Security-Policy: (.+)$`, 'm'))[1];
+const SITE = csp('/*');
+const MONEY = csp('/en/demos/money-on-rails/*');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let server, base;
+let slow = 0; // ms to hold App Tarimas back
+before(async () => {
+  server = createServer(async (req, res) => {
+    const { pathname } = new URL(req.url, 'http://x');
+    let p = join(dist, decodeURIComponent(pathname));
+    if (existsSync(`${p}.html`)) p = `${p}.html`;
+    else if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
+    if (!p.startsWith(dist) || !existsSync(p)) return res.writeHead(404).end();
+    if (req.headers['x-slow'] && pathname.startsWith('/demos/tarimas/')) await sleep(slow);
+    res.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream', 'content-security-policy': pathname.includes('/money-on-rails/') ? MONEY : SITE });
+    res.end(readFileSync(p));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+
+describe('engines', { concurrency: true }, () => {
+  for (const name of ['chromium', 'firefox', 'webkit']) {
+    const installed = existsSync(playwright[name].executablePath());
+    describe(name, { skip: !installed && 'not installed' }, () => {
+      let browser;
+      const problems = [];
+      before(async () => { browser = await playwright[name].launch(); });
+      after(() => browser?.close());
+
+      const open = async (path, options = {}) => {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
+        page.setDefaultTimeout(15000);
+        page.on('pageerror', (e) => problems.push(`${path}: ${e.message}`));
+        page.on('console', (m) => /content.security.policy/i.test(m.text()) && problems.push(`${path}: ${m.text().slice(0, 300)}`));
+        await page.goto(base + path);
+        return page;
+      };
+      const toTv = async (page) => {
+        await page.$eval('[data-crt]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await page.waitForSelector('.crt.has-signal');
+      };
+
+      test('every channel shows a picture on the TV, not a black screen', async () => {
+        const page = await open('/en/');
+        await toTv(page);
+        const probe = await browser.newPage();
+        for (let i = 0; i < (await page.$$('[data-crt-ch]')).length; i++) {
+          await page.click(`.pager__tick[data-crt-go="${i}"]`);
+          await page.waitForSelector(`[data-crt-ch="${i}"].is-live`);
+          await page.waitForTimeout(1200); // the snow and the fade-in
+          const box = await page.locator('.crt__screen').boundingBox();
+          const clip = { x: box.x + box.width * 0.3, y: box.y + box.height * 0.3, width: box.width * 0.4, height: box.height * 0.4 };
+          const png = (await page.screenshot({ clip })).toString('base64');
+          const light = await probe.evaluate(async (src) => {
+            const img = new Image();
+            img.src = src;
+            await img.decode();
+            const c = new OffscreenCanvas(img.width, img.height).getContext('2d');
+            c.drawImage(img, 0, 0);
+            const { data } = c.getImageData(0, 0, img.width, img.height);
+            let max = 0;
+            for (let k = 0; k < data.length; k += 4) max = Math.max(max, data[k + 1]);
+            return max;
+          }, `data:image/png;base64,${png}`);
+          assert.ok(light > 120, `channel ${i + 1}: brightest pixel is ${light}/255`);
+        }
+        await probe.close();
+        await page.close();
+      });
+
+      test('stepping inside a demo that is still loading goes to the demo', async () => {
+        slow = 6000; // longer than the set waits for it
+        const page = await open('/en/', { extraHTTPHeaders: { 'x-slow': '1' } });
+        await toTv(page);
+        await page.click('.pager__tick[data-crt-go="1"]');
+        await page.waitForSelector('[data-crt-ch="1"] iframe', { state: 'attached' });
+        await page.$eval('[data-panel="1"] [data-launch]', (a) => a.click());
+        await page.waitForURL((u) => u.pathname === '/demos/tarimas/' || u.protocol === 'about:', { timeout: 20000 });
+        assert.equal(new URL(page.url()).pathname, '/demos/tarimas/');
+        await page.close();
+      });
+
+      test('the ASCII fields draw no text while they run, and stop once covered', async () => {
+        const page = await open('/en/');
+        await page.waitForTimeout(1200);
+        const count = () =>
+          page.evaluate(async () => {
+            const n = { fillText: 0, drawImage: 0 };
+            const proto = CanvasRenderingContext2D.prototype;
+            const own = { fillText: proto.fillText, drawImage: proto.drawImage };
+            for (const k in own) proto[k] = function (...a) { n[k]++; return own[k].apply(this, a); };
+            await new Promise((r) => setTimeout(r, 800));
+            Object.assign(proto, own);
+            return n;
+          });
+        const running = await count();
+        assert.ok(running.drawImage > 0, 'the hero field is moving');
+        assert.equal(running.fillText, 0, 'text is set once, in the atlas');
+        await page.$eval('#about', (e) => e.scrollIntoView({ behavior: 'instant' }));
+        await page.waitForTimeout(300);
+        assert.equal((await count()).drawImage, 0, 'nothing drawn under the header');
+        await page.close();
+      });
+
+      test('the ASCII fields start without their font, and take it when it lands', async () => {
+        const page = await browser.newPage();
+        let land;
+        const held = new Promise((r) => (land = r));
+        await page.route('**/*mono*.woff2', async (route) => {
+          await held;
+          await route.continue();
+        });
+        await page.addInitScript(() => {
+          window.set = 0; // how many times glyphs have been set
+          const { fillText } = CanvasRenderingContext2D.prototype;
+          CanvasRenderingContext2D.prototype.fillText = function (...a) { window.set++; return fillText.apply(this, a); };
+        });
+        await page.goto(`${base}/en/`, { waitUntil: 'commit' });
+        await page.waitForFunction(() => window.set > 0, null, { timeout: 8000 });
+        const before = await page.evaluate(() => window.set);
+        land();
+        await page.waitForFunction((n) => window.set > n, before, { timeout: 8000 });
+        await page.close();
+      });
+
+      test('every page runs under the CSP: no violations, no errors', async () => {
+        await Promise.all(
+          ['/', '/es/', '/en/twin/', '/en/demos/retail/', '/es/demos/clinic/', '/demos/tarimas/', '/es/demos/money-on-rails/plan'].map(async (path) => {
+            const page = await open(path);
+            await page.waitForTimeout(800);
+            await page.close();
+          }),
+        );
+        // Through the demo's own tabs, as a visitor would.
+        const page = await open('/en/demos/money-on-rails/overview');
+        for (const tab of ['money-flow', 'plan', 'plan-quality']) {
+          await page.locator(`a[href$="/money-on-rails/${tab}"]:visible`).first().click();
+          await page.waitForFunction((t) => location.pathname.endsWith(`/${t}`), tab); // no load event: it's a pushState
+        }
+        await page.close();
+        assert.deepEqual(problems, []);
+      });
+    });
+  }
+});

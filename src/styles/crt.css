@@ -173,16 +173,23 @@
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-color: rgb(30 30 30 / 0.6);
-  animation: snow 0.18s steps(3) infinite;
 }
+/* Only while there's snow to see: an infinite animation keeps the whole set repainting. */
+.crt:is(.is-tuning, .is-on:not(.has-signal)) .crt__snow { animation: snow 0.18s steps(3) infinite; }
 .crt.is-on:not(.has-signal) .crt__snow { opacity: 0.28; background-color: transparent; }
 .crt.is-tuning .crt__snow { opacity: 1; }
 .crt.is-tuning .crt__ch { transform: translateY(-6%) scaleY(1.04); filter: brightness(1.7) contrast(1.4); }
 .crt.is-curved.is-tuning .crt__ch { filter: url(#crt-curve) brightness(1.7) contrast(1.4); }
-/* iOS WebKit paints an iframe under an SVG filter black, so on touch the live demo
-   stays flat (its static preview still bends). */
-.is-touch .crt.is-curved .crt__ch.is-live { filter: none; }
-.is-touch .crt.is-curved.is-tuning .crt__ch.is-live { filter: brightness(1.7) contrast(1.4); }
+/* WebKit (Safari on the Mac too, not just iOS) paints an iframe under an SVG filter black, so
+   there the live demo stays flat; its static preview still bends. Only WebKit knows the
+   -apple-system-body font. */
+@supports (font: -apple-system-body) {
+  .crt.is-curved .crt__ch.is-live { filter: none; }
+  .crt.is-curved.is-tuning .crt__ch.is-live { filter: brightness(1.7) contrast(1.4); }
+}
+/* The roll bar only passes while the set warms up. Over a picture it's barely there, yet each step
+   makes Chromium run the bend filter again: 16 fps with it, 60 without (software rendering, #77). */
+.crt.has-signal .tv__fx::after { animation: none; }
 @keyframes snow { 0% { transform: translate(0, 0); } 33% { transform: translate(-7%, 5%); } 66% { transform: translate(6%, -8%); } 100% { transform: translate(-3%, 9%); } }
 
 /* The channel number, flashed on screen as it lands. */

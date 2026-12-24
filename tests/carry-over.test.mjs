@@ -73,7 +73,7 @@ describe('names are left untranslated', () => {
 
 describe('security headers (_headers)', () => {
   const headers = read('_headers');
-  const policy = headers.match(/^\/\*\n(?:  .*\n)*?  Content-Security-Policy-Report-Only: (.+)$/m)?.[1];
+  const policy = headers.match(/^\/\*\n(?:  .*\n)*?  Content-Security-Policy: (.+)$/m)?.[1];
 
   test('nosniff and a referrer policy on every host, HSTS on production', () => {
     assert.match(headers, /^\/\*\n(?:  .*\n)*?  X-Content-Type-Options: nosniff$/m);
@@ -81,9 +81,28 @@ describe('security headers (_headers)', () => {
     assert.match(headers, /^https:\/\/gsanchez\.me\/\*\n  Strict-Transport-Security: max-age=\d+/m);
   });
 
-  test('a report-only CSP for the whole site', () => {
-    assert.ok(policy, 'Content-Security-Policy-Report-Only under /*');
-    assert.doesNotMatch(headers, /^\s*Content-Security-Policy:/m, 'not enforced yet');
+  test('an enforced CSP for the whole site, with no inline scripts let through', () => {
+    assert.ok(policy, 'Content-Security-Policy under /*');
+    assert.doesNotMatch(headers, /Report-Only/);
+    for (const [, scripts] of headers.matchAll(/script-src ([^;]+)/g)) assert.doesNotMatch(scripts, /unsafe|\*|https?:/);
+  });
+
+  test("no line is over Cloudflare's 2,000 characters", () => {
+    for (const line of headers.split('\n')) assert.ok(line.length <= 2000, `${line.length}: ${line.slice(0, 60)}`);
+  });
+
+  test('the Money on Rails CSP allows its inline scripts by hash', () => {
+    for (const l of ['en', 'es']) {
+      const csp = headers.match(new RegExp(`^/${l}/demos/money-on-rails/\\*\\n  ! Content-Security-Policy\\n  Content-Security-Policy: (.+)$`, 'm'))?.[1];
+      assert.ok(csp, l);
+      const dir = join(dist, l, 'demos/money-on-rails');
+      for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.html'))) {
+        for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+          const hash = `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`;
+          assert.ok(csp.includes(hash), `${l}/${f}: run \`node scripts/sync-money.mjs --meta-only\``);
+        }
+      }
+    }
   });
 
   test("the CSP allows each of the site's own inline scripts by hash", () => {

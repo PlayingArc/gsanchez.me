@@ -17,7 +17,7 @@ npm run fonts:google  # re-download the self-hosted Google Fonts into public/fon
 |---|---|
 | `src/data/site.ts` | **All content**: name, bio, links, experience, projects, and each demo's URL (`href`) |
 | `src/styles/global.css` | Palette tokens (top of file), layout, CRT styling |
-| `src/scripts/ascii-field.ts` | Live ASCII backgrounds. The hero uses a lattice of rotating bars (after play.core's `sdf/rectangles`) that turn toward the pointer; contact uses large melting boxes. `SCENES` at the bottom tunes them |
+| `src/scripts/ascii-field.ts` | Live ASCII backgrounds. The hero uses a lattice of rotating bars (after play.core's `sdf/rectangles`) that turn toward the pointer; contact uses large melting boxes. `SCENES` at the bottom tunes them. Glyphs are set once in an atlas and only changed cells are repainted: setting text every frame took most of Safari's main thread |
 | `src/lib/ascii-type.ts` + `src/scripts/ascii-name.ts` | The name in ANSI Shadow block letters (generated at build time from `profile`), plus the pointer shimmer |
 | `src/scripts/dashboards.ts` | The static TV screens, one renderer per `Preview` in site.ts (HTML+SVG at 640×480, placeholder data) |
 | `resume/resume.html` | The résumé behind `public/gerardo-sanchez-resume.pdf`; see below |
@@ -26,6 +26,21 @@ npm run fonts:google  # re-download the self-hosted Google Fonts into public/fon
 | `src/components/Work.astro` | TV layout: which set goes where, size, casing (`sets`) |
 | `src/components/Twin.astro` + `src/pages/{en,es}/twin.astro` | The twin: a static, script-free copy of the whole page (hero, About, Experience, Work index, Contact), built from `site.ts`, that gsanchez.me's own channel plays (noindex, not in the sitemap; ~6 KB gzipped, fonts from cache). Step inside on that channel scrolls back to the top instead of opening it. Layout changes to those sections should show up here too |
 | `src/scripts/scramble.ts` | Decode-on-scroll and hover text effects (overlay, so layout never shifts) |
+
+## Browsers
+
+`tests/browsers.test.mjs` runs the page in Chromium, Firefox and WebKit under the CSP it ships with. It uses Playwright's own browsers and skips any that aren't installed:
+
+```
+npx playwright-core install chromium firefox webkit
+```
+
+## Security
+
+- `public/_headers`: an enforced CSP that allows inline scripts only by hash, plus the other security and cache headers. `npm run sync:money` rewrites the Money on Rails hashes; `npm test` fails if any hash is out of date.
+- `.npmrc` keeps dependencies from running install scripts, and `scripts/build-env.mjs` keeps this shell's tokens out of the demo builds.
+- `/.well-known/security.txt` is renewed by each build and expires after a year without one.
+- `tests/untrusted-text.test.mjs` fails if a tracked file hides text from people that an AI agent would still read.
 
 ## App Tarimas demo
 

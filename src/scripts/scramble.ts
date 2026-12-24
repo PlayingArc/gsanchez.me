@@ -41,6 +41,7 @@ export function scramble(el: HTMLElement, duration = 900, { restart = true } = {
   runs.set(el, run);
   const start = performance.now();
 
+  let shown = '';
   const tick = (now: number) => {
     const elapsed = now - start;
     const p = Math.min(elapsed / duration, 1);
@@ -57,7 +58,7 @@ export function scramble(el: HTMLElement, duration = 900, { restart = true } = {
       }
     });
     if (glyphs) html += `<span class="scr__g">${glyphs}</span>`;
-    fx.innerHTML = html;
+    if (html !== shown) fx.innerHTML = shown = html; // glyphs change every STEP_MS, not every frame
 
     if (p < 1) run.raf = requestAnimationFrame(tick);
     else {

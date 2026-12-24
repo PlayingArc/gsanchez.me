@@ -209,7 +209,9 @@ export function mountCrt() {
     if (chans[i].dataset.here !== undefined) return here();
     let href = chans[i].dataset.href!;
     try {
-      href = chans[i].querySelector('iframe')?.contentWindow?.location.href ?? href;
+      // A demo still on its way reads about:blank, which is nowhere to send anyone.
+      const at = chans[i].querySelector('iframe')?.contentWindow?.location;
+      if (at?.origin === location.origin && at.protocol.startsWith('http')) href = at.href;
     } catch {}
     launch(crt, chans[i], href);
   };
@@ -350,7 +352,7 @@ function launch(crt: HTMLElement, chan: HTMLElement, href: string) {
 
   Promise.all([wait(420), onAir]).then(([, ok]) => {
     document.documentElement.classList.add('is-launching');
-    if (!ok || !f) {
+    if (!ok || !f || !('showPopover' in chan)) { // no popover before Safari 17 and Firefox 125
       const black = document.createElement('div');
       black.className = 'launch';
       document.body.append(black);

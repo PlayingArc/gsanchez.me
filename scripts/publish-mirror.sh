@@ -4,11 +4,15 @@
 #
 # Cleaning, on a fresh clone so this checkout is never touched:
 #   - drops .wrangler/ (local Wrangler state, once committed by mistake; it holds local paths)
-#   - rewrites the personal Gmail address in commit metadata to the GitHub noreply address
+#   - rewrites personal Gmail addresses to the GitHub noreply address, in commit metadata and in
+#     every file and message (an earlier version of this script spelled one out)
 # then scans the result with gitleaks and refuses to push if it finds anything.
 #
 # The rewrite is deterministic, so rerunning it after new commits on main only adds commits
 # on the mirror. Needs git-filter-repo and gitleaks on PATH (or in $TOOLS).
+#
+# Tools are only looked up where you say. The default used to be a folder in /tmp, where anyone on
+# the machine can leave a "git" for this script to run with your keys.
 #
 #   scripts/publish-mirror.sh            # clean, scan, push
 #   DRY_RUN=1 scripts/publish-mirror.sh  # clean and scan only
@@ -17,7 +21,8 @@ set -euo pipefail
 SRC=${SRC:-git@github.com:PlayingArc/portfolio.git}
 DEST=${DEST:-git@github.com:PlayingArc/gsanchez.me.git}
 NOREPLY='133719393+PlayingArc@users.noreply.github.com'
-PATH="${TOOLS:-/tmp/tools-dl}:$PATH"
+PERSONAL='[A-Za-z0-9._%+-]+@gmail\.com'
+[[ -z ${TOOLS:-} ]] || PATH="$TOOLS:$PATH"
 
 for bin in git-filter-repo gitleaks; do
   command -v "$bin" >/dev/null || { echo "missing $bin (put it on PATH or in \$TOOLS)" >&2; exit 1; }
@@ -29,15 +34,16 @@ trap 'rm -rf "$work"' EXIT
 git clone --quiet --single-branch --branch main "$SRC" "$work/repo"
 cd "$work/repo"
 
-cat >"$work/mailmap" <<EOF
-<$NOREPLY> <133719393+PlayingArc@users.noreply.github.com>
-EOF
+git log --all --format='%ae%n%ce' | sort -u | { grep -E "^$PERSONAL\$" || true; } | sed "s/.*/<$NOREPLY> <&>/" >"$work/mailmap"
+echo "regex:$PERSONAL==>$NOREPLY" >"$work/replace"
 
 git filter-repo --quiet --force \
   --path .wrangler/ --invert-paths \
-  --mailmap "$work/mailmap"
+  --mailmap "$work/mailmap" --replace-text "$work/replace" --replace-message "$work/replace"
 
-if git log --all --format='%ae%n%ce' | grep -q 'gerardo.sanlpz'; then
+# grep -c reads to the end: with -q it stops at the first match, git dies of SIGPIPE, and pipefail
+# would turn "found" into "not found".
+if git log --all -p --text --format='%ae%n%ce%n%B' | grep -cE "$PERSONAL" >/dev/null; then
   echo "personal email still in history; not pushing" >&2
   exit 1
 fi
