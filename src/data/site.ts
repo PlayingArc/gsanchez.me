@@ -11,9 +11,9 @@ export const profile = {
   firstName: 'Gerardo',
   lastName: 'Sanchez',
   fullName: 'Gerardo Sánchez López', // full name, for search engines only (JSON-LD in OnePage.astro)
-  role: 'Data & AI Engineer', // kept in English in both languages, as on the résumé
-  timezone: 'America/Monterrey',
-  available: true,
+  role: 'AI Engineer', // kept in English in both languages, as on the résumé
+  timezone: 'America/Mexico_City',
+  available: false, // shows the "open to new roles" note in the header
   email: 'hello@gsanchez.me',
   resumeUrl: '/gerardo-sanchez-resume.pdf', // public CV, no phone; source resume/resume.html (npm run resume)
   sourceUrl: 'https://github.com/PlayingArc/gsanchez.me', // public mirror of this repo (scripts/publish-mirror.sh)
@@ -114,18 +114,19 @@ const copy: Record<Locale, Copy> = {
     skip: 'Skip to content',
     nav: { about: 'About', experience: 'Experience', work: 'Work', contact: 'Contact' },
     header: { status: '(Open to new roles)', cta: 'Get in touch →' },
-    location: 'Monterrey, Mexico',
+    location: 'Mexico City',
     pitch:
-      'I turn scattered business data into dashboards and AI tools that people actually use, from the warehouse to the screen.',
-    statement: ['I build', 'data systems', 'that turn', 'operations', 'into', 'answers.'],
+      'I bring AI into companies and make it work: agents, local models and the platforms around them, with security and compliance built in.',
+    statement: ['I take AI', 'past the toy stage', 'and into', 'real work', 'companies', 'can trust.'],
     about: [
-      'I studied physics at UANL. For my thesis I simulated gravitational microlensing and built a dataset of 223k light curves to train a machine-learning classifier. In industry I kept running into the same problem: the data exists, but nobody can see it.',
-      'At a food-manufacturing group in Monterrey, I led the data side of an ERP rollout and gave management its first live view of sales, production and costs. Now I freelance, building data warehouses on Google Cloud, dashboards and LLM-powered tools. On my own time I build Money on Rails, a budget analysis app on top of the YNAB API.',
+      "I'm an AI engineer. I work with agents, with AI models that run locally, and with the software that makes them useful to a business, from the first requirements to the finished product.",
+      'Finance sets a high bar for AI, and I design for it from the start: keep sensitive data in-house, limit access by role, trace results to their source, and have a person approve the decisions that matter. That is how a company can approve a system and put it to work.',
+      "I've shipped data platforms, automation and internal tools for businesses in retail and manufacturing. My own product, Money on Rails, uses AI to sort a household's budget and shows how closely its spending follows the plan. I studied physics at UANL, where I simulated 223k light curves to train a machine-learning classifier.",
     ],
     now: [
-      ['Currently', 'Freelance data & AI engineering'],
-      ['Building', 'Money on Rails'],
-      ['Based in', 'Monterrey, Mexico · open to remote work or relocation'],
+      ['Currently', 'Financiera Atlas'],
+      ['Side project', 'Money on Rails'],
+      ['Based in', 'Mexico City'],
     ],
     hero: {
       portfolio: 'Portfolio',
@@ -147,13 +148,22 @@ const copy: Record<Locale, Copy> = {
       // Mantenimiento) is described here only, never linked. See CONTEXT.md.
       jobs: [
         {
-          start: '2025',
+          start: '2026',
           end: 'Now',
-          role: 'Independent Data & AI Engineer',
-          company: 'Corporate clients',
+          role: 'AI Development Analyst',
+          company: 'Financiera Atlas',
           summary:
-            'I build serverless data platforms on Google Cloud: Cloud Functions, Pub/Sub and BigQuery, modelled with dbt, with a Looker Studio dashboard for leadership on top. I shipped a Meta Conversions API service that sends offline sales back to Meta; it was in production within a week. I run and maintain what I ship under monthly service agreements.',
-          tags: ['GCP', 'BigQuery', 'dbt', 'Python', 'Looker Studio', 'Meta CAPI'],
+            'I develop internal software and apply AI to work in finance.',
+          tags: ['Applied AI', 'Python', 'TypeScript'],
+        },
+        {
+          start: '2025',
+          end: '2026',
+          role: 'Independent Data & AI Consultant',
+          company: 'Freelance',
+          summary:
+            'Built a Python webhook integration that sends in-store CRM sales to the Meta Conversions API, giving a client with no prior setup its first digital attribution. It was in production within a week. Designed a serverless data platform on Google Cloud with BigQuery, Cloud Functions and Pub/Sub, with dbt models and executive dashboards on top.',
+          tags: ['Python', 'GCP', 'BigQuery', 'Pub/Sub', 'dbt', 'Meta CAPI'],
         },
         {
           start: '2024',
@@ -161,8 +171,8 @@ const copy: Record<Locale, Copy> = {
           role: 'Lead Data Analyst',
           company: 'TortiRegias · Nyjisa · Chilokia',
           summary:
-            'Led the data side of the Alpha ERP rollout across the group, working with every department head. Built a Power BI production dashboard and a maintenance dashboard (Dashboard de Mantenimiento) that gave management its first live view of operations. Shipped App Tarimas, which cut Walmart pallet labelling to about two minutes, and automated reports that took roughly two months of manual work a year.',
-          tags: ['SQL', 'Power BI', 'Python', 'Streamlit', 'React'],
+            'Built App Tarimas, a React app that generates Walmart pallet labels with scannable barcodes and cut an impractical manual task to about two minutes. Automated recurring reports and payroll receipts in Python, removing about two months of manual work a year. Led the data side of a group-wide ERP rollout, with traceability and quality controls from purchasing to accounting, and gave management its first live view of operations.',
+          tags: ['Python', 'React', 'SQL', 'Streamlit', 'Power BI'],
         },
         {
           start: '2022',
@@ -170,8 +180,8 @@ const copy: Record<Locale, Copy> = {
           role: 'Undergraduate Researcher',
           company: 'UANL · Facultad de Ciencias Físico Matemáticas',
           summary:
-            'Thesis on gravitational microlensing. Derived the lensing model from first principles, simulated it in Fortran over a wide parameter sweep, and produced 223k labelled light curves to train a classifier that detects microlensing events.',
-          tags: ['Fortran', 'Python', 'Machine learning'],
+            'Generated the training data for a machine-learning model that detects gravitational microlensing events. Derived the lensing model from first principles, simulated it in Fortran across a parameter sweep, and produced 223k labelled light curves.',
+          tags: ['Machine learning', 'Python', 'Fortran'],
         },
       ],
     },
@@ -207,7 +217,7 @@ const copy: Record<Locale, Copy> = {
           kind: 'Case study',
           year: '2026',
           summary:
-            "Money on Rails connects to YNAB and tells you what YNAB won't: an adherence rating for how closely you followed your plan, a plan-quality score for how well it's built (needs, wants and savings split, emergency fund, true expenses), and a chart of where each month's money went. The invite-only 1.0 shipped in September 2026. Try it on an invented household, no sign-in.",
+            "Money on Rails connects to YNAB and tells you what YNAB won't: an adherence rating for how closely you followed your plan, a plan-quality score for how well it's built (needs, wants and savings split, emergency fund, true expenses), and a chart of where each month's money went. A language model sorts your categories into needs, wants and savings, and the ones it isn't sure about go to a review queue. The invite-only 1.0 shipped in September 2026. Try it on an invented household, no sign-in.",
           stack: ['Next.js', 'TypeScript', 'YNAB API', 'Postgres', 'ECharts', 'OpenAI'],
           href: '/en/demos/money-on-rails/overview',
           preview: 'money',
@@ -290,18 +300,19 @@ const copy: Record<Locale, Copy> = {
     skip: 'Saltar al contenido',
     nav: { about: 'Sobre mí', experience: 'Experiencia', work: 'Proyectos', contact: 'Contacto' },
     header: { status: '(Abierto a ofertas de trabajo)', cta: 'Escríbeme →' },
-    location: 'Monterrey, México',
+    location: 'Ciudad de México',
     pitch:
-      'Convierto los datos dispersos de una empresa en dashboards y herramientas de IA que la gente sí usa, desde el data warehouse hasta la pantalla.',
-    statement: ['Construyo', 'sistemas de datos', 'que convierten', 'la operación', 'en', 'respuestas.'],
+      'Llevo la IA a las empresas y la hago funcionar: agentes, modelos locales y las plataformas que los rodean, con seguridad y cumplimiento desde el diseño.',
+    statement: ['Hago que la IA', 'pase de juguete', 'a hacer', 'trabajo real', 'en el que', 'puedes confiar.'],
     about: [
-      'Estudié Física en la UANL. En mi tesis simulé microlentes gravitacionales y generé un dataset de 223 mil curvas de luz para entrenar un clasificador de machine learning. Ya en la industria me topé una y otra vez con el mismo problema: los datos existen, pero nadie los puede ver.',
-      'En un grupo de manufactura de alimentos en Monterrey dirigí la parte de datos de la implementación de un ERP, y por primera vez la dirección pudo ver ventas, producción y costos en tiempo real. Hoy trabajo como freelance: data warehouses en Google Cloud, dashboards y herramientas basadas en LLMs. Por mi cuenta desarrollo Money on Rails, una app de análisis de presupuestos que se conecta a la API de YNAB.',
+      'Me dedico a la ingeniería de IA. Trabajo con agentes, con modelos de IA que corren localmente y con el software que los vuelve útiles para un negocio, desde los primeros requisitos hasta el producto terminado.',
+      'Las finanzas le exigen mucho a la IA, y diseño para eso desde el principio: mantener los datos sensibles dentro de la empresa, limitar el acceso por rol, rastrear los resultados hasta su fuente y que una persona apruebe las decisiones importantes. Así una empresa puede aprobar un sistema y ponerlo a trabajar.',
+      'He entregado plataformas de datos, automatizaciones y herramientas internas para empresas de comercio y manufactura. Mi propio producto, Money on Rails, usa IA para organizar el presupuesto de un hogar y muestra qué tanto sus gastos siguen el plan. Estudié Física en la UANL, donde simulé 223 mil curvas de luz para entrenar un clasificador de machine learning.',
     ],
     now: [
-      ['Actualmente', 'Ingeniería de datos e IA como freelance'],
-      ['Desarrollando', 'Money on Rails'],
-      ['Ubicación', 'Monterrey, México · disponible para remoto o reubicación'],
+      ['Actualmente', 'Financiera Atlas'],
+      ['Por mi cuenta', 'Money on Rails'],
+      ['Ubicación', 'Ciudad de México'],
     ],
     hero: {
       portfolio: 'Portafolio',
@@ -321,13 +332,22 @@ const copy: Record<Locale, Copy> = {
       tools: 'Herramientas',
       jobs: [
         {
-          start: '2025',
+          start: '2026',
           end: 'Hoy',
-          role: 'Ingeniero de Datos e IA independiente',
-          company: 'Clientes corporativos',
+          role: 'Analista de Desarrollo IA',
+          company: 'Financiera Atlas',
           summary:
-            'Construyo plataformas de datos serverless en Google Cloud: Cloud Functions, Pub/Sub y BigQuery, con modelado en dbt y un dashboard en Looker Studio para la dirección. Desarrollé un servicio con la Meta Conversions API que envía las ventas offline de regreso a Meta; quedó en producción en una semana. Opero y doy mantenimiento a lo que entrego mediante contratos de servicio mensuales.',
-          tags: ['GCP', 'BigQuery', 'dbt', 'Python', 'Looker Studio', 'Meta CAPI'],
+            'Desarrollo software interno y aplico IA al trabajo en el sector financiero.',
+          tags: ['IA aplicada', 'Python', 'TypeScript'],
+        },
+        {
+          start: '2025',
+          end: '2026',
+          role: 'Consultor independiente de Datos e IA',
+          company: 'Freelance',
+          summary:
+            'Desarrollé una integración por webhooks en Python que envía las ventas en tienda del CRM a la Meta Conversions API, con lo que un cliente que partía de cero tuvo su primera atribución digital. Quedó en producción en una semana. Diseñé una plataforma de datos serverless en Google Cloud con BigQuery, Cloud Functions y Pub/Sub, con modelos en dbt y dashboards ejecutivos.',
+          tags: ['Python', 'GCP', 'BigQuery', 'Pub/Sub', 'dbt', 'Meta CAPI'],
         },
         {
           start: '2024',
@@ -335,8 +355,8 @@ const copy: Record<Locale, Copy> = {
           role: 'Lead Data Analyst',
           company: 'TortiRegias · Nyjisa · Chilokia',
           summary:
-            'Dirigí la parte de datos de la implementación del ERP Alpha en todo el grupo, de la mano de cada jefe de área. Construí un dashboard de producción en Power BI y el Dashboard de Mantenimiento, con los que la dirección vio la operación en tiempo real por primera vez. Desarrollé App Tarimas, que redujo a unos dos minutos el etiquetado de tarimas para Walmart, y automaticé reportes que sumaban unos dos meses de trabajo manual al año.',
-          tags: ['SQL', 'Power BI', 'Python', 'Streamlit', 'React'],
+            'Desarrollé App Tarimas, una app en React que genera etiquetas de tarimas para Walmart con códigos de barras escaneables y redujo a unos dos minutos una tarea manual poco práctica. Automaticé en Python reportes recurrentes y recibos de nómina, lo que eliminó unos dos meses de trabajo manual al año. Dirigí la parte de datos de la implementación de un ERP en todo el grupo, con trazabilidad y controles de calidad desde compras hasta contabilidad, y le di a la dirección su primera vista en tiempo real de la operación.',
+          tags: ['Python', 'React', 'SQL', 'Streamlit', 'Power BI'],
         },
         {
           start: '2022',
@@ -344,8 +364,8 @@ const copy: Record<Locale, Copy> = {
           role: 'Tesista de licenciatura',
           company: 'UANL · Facultad de Ciencias Físico Matemáticas',
           summary:
-            'Tesis sobre microlentes gravitacionales. Derivé el modelo de la lente a partir de primeros principios, lo simulé en Fortran con un amplio barrido de parámetros y generé 223 mil curvas de luz etiquetadas para entrenar un clasificador que detecta eventos de microlente.',
-          tags: ['Fortran', 'Python', 'Machine learning'],
+            'Generé los datos de entrenamiento para un modelo de machine learning que detecta eventos de microlente gravitacional. Derivé el modelo de la lente a partir de primeros principios, lo simulé en Fortran con un barrido de parámetros y produje 223 mil curvas de luz etiquetadas.',
+          tags: ['Machine learning', 'Python', 'Fortran'],
         },
       ],
     },
@@ -376,7 +396,7 @@ const copy: Record<Locale, Copy> = {
           kind: 'Caso de estudio',
           year: '2026',
           summary:
-            'Money on Rails se conecta a YNAB y te dice lo que YNAB no: una calificación de apego (qué tanto seguiste tu plan), una de calidad del plan (qué tan bien está armado: reparto entre necesidades, gustos y ahorro, fondo de emergencia y gastos reales) y una gráfica de a dónde se fue el dinero de cada mes. La versión 1.0, por invitación, salió en septiembre de 2026. Pruébala con un hogar inventado, sin iniciar sesión.',
+            'Money on Rails se conecta a YNAB y te dice lo que YNAB no: una calificación de apego (qué tanto seguiste tu plan), una de calidad del plan (qué tan bien está armado: reparto entre necesidades, gustos y ahorro, fondo de emergencia y gastos reales) y una gráfica de a dónde se fue el dinero de cada mes. Un modelo de lenguaje clasifica tus categorías en necesidades, gustos y ahorro, y las dudosas pasan a una lista de revisión. La versión 1.0, por invitación, salió en septiembre de 2026. Pruébala con un hogar inventado, sin iniciar sesión.',
           stack: ['Next.js', 'TypeScript', 'YNAB API', 'Postgres', 'ECharts', 'OpenAI'],
           href: '/es/demos/money-on-rails/overview',
           preview: 'money',
