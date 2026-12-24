@@ -7,12 +7,16 @@ Gerardo Sanchez's one-page portfolio: who he is, what he has built, and dashboar
 ### The TV
 
 **TV**:
-The one CRT set in the portfolio section (a rendered IBM PCjr Color Display). A visitor flips through the shown work on it, one channel at a time (on a phone, by swiping), and stepping inside its screen leads to the real thing.
+The one CRT set in the portfolio section (a rendered IBM PCjr Color Display). A visitor flips through the shown work on it, one channel at a time, and stepping inside its screen leads to the real thing.
 _Avoid_: TV wall, CRT wall, work grid, portfolio grid
 
 **Channel**:
 One piece of shown work on the TV. Work hosted on this site plays live on the screen and can be tried there; work hosted elsewhere shows a stylized rendering (a preview).
 _Avoid_: Slide, tab, card
+
+**Poster**:
+What a channel is on a phone, where there is no TV: a card in the project's own colour with its title and its demo playing, in a carousel you swipe. Stepping inside grows the demo out of it.
+_Avoid_: Card, slide, tile
 
 **Tuner**:
 The dial under the TV that lists the channels and shows, with its needle, which one is on air.

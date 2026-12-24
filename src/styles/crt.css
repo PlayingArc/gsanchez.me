@@ -20,6 +20,9 @@
 .placard { grid-area: placard; display: flex; flex-direction: column; gap: 34px; min-width: 0; padding-bottom: 4%; }
 .panel[hidden] { display: none; }
 .panel { display: grid; gap: 18px; }
+/* Only a phone's poster (below) has these. */
+.panel__top, .panel__screen { display: none; }
+.panel__line { display: inline-block; white-space: pre; }
 .panel__count { color: var(--soft); }
 .panel__count b { font-weight: 400; color: var(--green); }
 .panel__title { font-size: clamp(40px, 4.2vw, 72px); font-weight: 680; font-variation-settings: 'wdth' 75; line-height: 0.9; letter-spacing: -0.035em; }
@@ -136,7 +139,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 1024px;
+  width: var(--lw, 1024px);
   height: var(--lh, 768px);
   border: 0;
   background: #000;
@@ -326,48 +329,86 @@
 }
 
 /* ------------------------------------------------------------------ narrow screens */
-/* A carousel. The stage itself scrolls sideways, edge to edge, one snap per channel: the details
-   are the slides, while the TV, the ticks and the credit stay put (sticky), so a swipe anywhere,
-   the TV included, flips channels. crt-set.ts slides the pictures inside the tube along with it.
-   Keep the width in step with `strip` there. */
+/* Posters. The stage itself scrolls sideways, edge to edge, one snap per channel, with the
+   neighbours peeking in. Each channel is a poster in its own colour (POSTER in site.ts): the title
+   across it and the demo, laid out for a phone, running off its corner. The TV stays out of it.
+   Keep the width in step with `strip` in crt-set.ts. */
 @media (max-width: 960px) {
   .work__intro { container-type: inline-size; } /* 100cqw: the page's column */
   .stage {
-    --peek: 28px; /* how much of the next channel's details shows */
-    --between: 16px;
-    grid-template-columns: repeat(var(--n), calc(100cqw - var(--peek))) calc(var(--peek) - var(--between) + var(--gutter));
+    --card: min(86cqw, 400px);
+    --between: 12px;
+    --side: calc((100cqw + 2 * var(--gutter) - var(--card)) / 2); /* centres the one in front */
+    grid-template-columns: repeat(var(--n), var(--card)) calc(var(--side) - var(--between));
     grid-template-areas: none;
-    align-items: start;
-    gap: 20px var(--between);
+    align-items: stretch;
+    gap: 6px var(--between);
     margin-inline: calc(-1 * var(--gutter));
-    padding-left: var(--gutter);
+    padding-left: var(--side);
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
     scrollbar-width: none;
   }
   .stage::-webkit-scrollbar { display: none; }
-  /* Room after the last channel, so it can snap too; Firefox won't scroll to an empty column. */
-  .stage::after { content: ''; grid-row: 3; grid-column: -2 / -1; height: 1px; }
+  /* Room after the last poster, so it can snap too; Firefox won't scroll to an empty column. */
+  .stage::after { content: ''; grid-row: 2; grid-column: -2 / -1; height: 1px; }
   .stage:focus-visible { outline-offset: -2px; }
   .placard, .panels { display: contents; }
-  .stage__tv, .pager, .placard__credit { position: sticky; left: 0; grid-column: 1 / -1; justify-self: start; }
-  .stage__tv, .pager { width: 100cqw; }
-  .stage__tv { grid-area: 1 / 1 / 2 / -1; }
-  .pager { grid-row: 2; }
-  .panel, .panel[hidden] { display: grid; grid-row: 3; scroll-snap-align: start; scroll-snap-stop: always; }
-  .placard__credit { grid-row: 4; }
-  .crt { width: min(100cqw, max(300px, 100svh - var(--header-h) - 170px) * var(--ar)); }
+  .stage__tv, .placard__credit { display: none; }
 
-  /* Swiping does the arrows' job; the ticks grow to a finger's size. */
-  .pager { grid-template-columns: minmax(0, 1fr); }
-  .pager__arrow, .pager__tick small { display: none; }
-  .pager__tick { min-height: 44px; }
+  /* Swiping does the arrows' job; the ticks stay put above the posters. */
+  .pager { position: sticky; left: 0; grid-row: 1; grid-column: 1 / -1; justify-self: start; width: var(--card); grid-template-columns: minmax(0, 1fr); }
+  .pager__arrow, .pager__tick :is(span, small) { display: none; }
+  .pager__tick { min-height: 28px; }
 
-  /* Mid-swipe the pictures follow the finger: no easing, and no bend to redraw every frame. */
-  .crt.is-swiping .crt__ch { transition: none; filter: none; will-change: transform; }
-}
-@media (max-width: 640px) {
-  .panel__summary { font-size: 14px; }
+  .panel, .panel[hidden] {
+    position: relative;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    height: clamp(430px, 72svh, 620px);
+    padding: 12px 14px 0;
+    overflow: hidden;
+    background: var(--tint);
+    color: var(--ink);
+    cursor: pointer;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+  .panel__top { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1.5px solid; }
+  /* Condensed capitals run about 0.49em each at the widest. */
+  .panel__title { padding: 12px 0 16px; font-size: min(calc((var(--card) - 28px) / var(--len) / 0.49), 74px); font-weight: 800; font-variation-settings: 'wdth' 62; line-height: 0.84; letter-spacing: -0.02em; text-transform: uppercase; }
+  .panel__line { display: block; white-space: nowrap; }
+  .panel__screen { display: block; position: relative; flex: 1; min-height: 0; margin: 0 -14px 0 26px; border: solid var(--ink); border-width: 2px 0 0 2px; overflow: hidden; background: var(--paper); }
+  /* The top row and the demo say it to the eye; the words stay for screen readers. */
+  .panel :is(.panel__count, .panel__spec), .panel__links a + a { display: none; }
+  .panel__summary, .panel__step { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .panel__links a:first-child {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--tint);
+    font-size: 30px;
+    transition: scale 0.3s var(--ease-out);
+  }
+  .panel__links a:first-child:focus-visible { outline-color: var(--ink); }
+  .panel[hidden] .panel__links a:first-child { scale: 0; }
+
+  /* A channel on its poster: always showing, plain, and never catching the finger. */
+  .panel__screen .crt__ch, .panel__screen .crt__ch[hidden] { display: block; }
+  .panel__screen .crt__dash { filter: none; }
+  .panel__screen .crt__dash .dash { text-shadow: none; }
+  .panel__screen .crt__live { filter: none; pointer-events: none; }
+  .crt__ch.is-growing { transform-origin: 0 0; transition: none; }
+  .crt__ch.is-growing .crt__live { animation: none; transform: none; }
+  .crt__ch.is-growing::after { content: none; }
 }

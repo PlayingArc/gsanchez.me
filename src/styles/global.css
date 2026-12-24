@@ -33,7 +33,7 @@
   --plastic-shade: #c3c6bd;
 
   --font-sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Xanh Mono', ui-monospace, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-code: 'JetBrains Mono', ui-monospace, monospace;
 
   --gutter: clamp(16px, 2.2vw, 32px);

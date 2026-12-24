@@ -35,7 +35,7 @@ after(async () => {
 
 const GOOGLE = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 // Each family at the weights the site uses, with English and Spanish text.
-const FACES = ['400 16px Archivo', '800 16px Archivo', '400 16px "JetBrains Mono"', '500 16px "JetBrains Mono"', '400 16px "Xanh Mono"'];
+const FACES = ['400 16px Archivo', '800 16px Archivo', '400 16px "JetBrains Mono"', '500 16px "JetBrains Mono"', '400 16px "IBM Plex Mono"'];
 const TEXT = ['Hello world', 'ñáé¿ Diseño'];
 
 async function open(path) {
