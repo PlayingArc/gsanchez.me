@@ -1,14 +1,13 @@
 // Screenshots the built site into the 1200×630 share pictures under public/og/ (Open Graph, Twitter).
 // Serve a build first (`npm run build && npm run preview`), then:
-//   CHROME=/path/to/chrome npm run og:images [-- http://localhost:4321]
+//   [CHROME=/path/to/chrome] npm run og:images [-- http://localhost:4321]
 // Re-run it when the hero, a dashboard, Money on Rails or App Tarimas changes how it looks.
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const base = process.argv[2] ?? 'http://localhost:4321';
-const executablePath = process.env.CHROME;
-if (!executablePath) throw new Error('Set CHROME to a Chrome or Chromium executable.');
+const executablePath = process.env.CHROME; // unset: Playwright's Chromium
 const out = resolve('public/og');
 mkdirSync(out, { recursive: true });
 
