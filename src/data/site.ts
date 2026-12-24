@@ -153,8 +153,8 @@ const copy: Record<Locale, Copy> = {
           role: 'AI Development Analyst',
           company: 'Financiera Atlas',
           summary:
-            'I develop internal software and apply AI to work in finance.',
-          tags: ['Applied AI', 'Python', 'TypeScript'],
+            'I develop internal software and apply AI to work in finance, using agents, LLM APIs and models that run locally. I meet with business and technical teams to define requirements, show demos and agree on decisions. I work in small pull requests, with automated checks in GitHub Actions and end-to-end tests in Playwright.',
+          tags: ['AI agents', 'Local LLMs', 'Python', 'TypeScript', 'Playwright', 'GitHub Actions'],
         },
         {
           start: '2025',
@@ -337,8 +337,8 @@ const copy: Record<Locale, Copy> = {
           role: 'Analista de Desarrollo IA',
           company: 'Financiera Atlas',
           summary:
-            'Desarrollo software interno y aplico IA al trabajo en el sector financiero.',
-          tags: ['IA aplicada', 'Python', 'TypeScript'],
+            'Desarrollo software interno y aplico IA al trabajo en el sector financiero, con agentes, APIs de modelos de lenguaje y modelos que corren localmente. Me reúno con las áreas de negocio y tecnología para definir requisitos, mostrar demos y acordar decisiones. Trabajo en pull requests pequeños, con verificaciones automáticas en GitHub Actions y pruebas de extremo a extremo en Playwright.',
+          tags: ['Agentes de IA', 'LLMs locales', 'Python', 'TypeScript', 'Playwright', 'GitHub Actions'],
         },
         {
           start: '2025',
