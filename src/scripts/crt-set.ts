@@ -5,6 +5,7 @@
 // iframe you can hover and click); stepping inside switches the set off and the
 // whole viewport on, as a big TV showing the real thing. This site's own channel plays
 // a static twin of the page; stepping inside it just takes you back to the top.
+// On narrow screens the stage is a carousel (crt.css): you swipe between channels.
 
 import { DASH_W, DASH_H } from './dashboards';
 import { scramble } from './scramble';
@@ -179,7 +180,7 @@ export function mountCrt() {
     panels.forEach((p) => {
       const on = Number(p.dataset.panel) === i;
       p.hidden = !on;
-      if (on) p.querySelectorAll<HTMLElement>('[data-scramble-child]').forEach((el) => scramble(el, 700));
+      if (on && !strip.matches) p.querySelectorAll<HTMLElement>('[data-scramble-child]').forEach((el) => scramble(el, 700));
     });
     osd.textContent = `CH ${pad(i)}`;
     crt.classList.add('show-osd');
@@ -189,8 +190,51 @@ export function mountCrt() {
     say();
   };
 
+  // The carousel. Its scroll position is the channel: swiping, the ticks and the keys all scroll
+  // it, the pictures slide through the tube with it, and the channel it rests on goes on air.
+  const strip = matchMedia('(max-width: 960px)'); // as in crt.css
+  const step = () => panels[1].offsetLeft - panels[0].offsetLeft;
+  const at = () => Math.min(Math.max(stage.scrollLeft / step(), 0), chans.length - 1); // Safari rubber-bands
+  const rest = () => {
+    crt.classList.remove('is-swiping');
+    chans.forEach((c, k) => {
+      c.style.transform = '';
+      c.hidden = k !== Math.max(current, 0);
+    });
+  };
+  let restTimer = 0;
+  const slide = () => {
+    if (!strip.matches || crt.classList.contains('is-leaving')) return;
+    const x = at();
+    const near = Math.round(x);
+    crt.classList.add('is-swiping');
+    chans.forEach((c, k) => {
+      c.hidden = Math.abs(k - x) >= 1;
+      c.style.transform = `translateX(${(k - x) * 100}%)`;
+    });
+    gos.forEach((g) => g.setAttribute('aria-pressed', String(Number(g.dataset.crtGo) === near)));
+    // Not `scrollend`, which older Safaris lack. A finger holding it between two channels isn't rest.
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(() => {
+      if (Math.abs(x - near) > 0.02 || crt.classList.contains('is-leaving')) return;
+      if (near !== current) land(near);
+      rest();
+    }, 120);
+  };
+  stage.addEventListener('scroll', slide, { passive: true });
+  strip.addEventListener('change', () => {
+    clearTimeout(restTimer);
+    rest();
+    if (strip.matches) stage.scrollTo({ left: Math.max(current, 0) * step(), behavior: 'instant' });
+    if (current >= 0) gos.forEach((g) => g.setAttribute('aria-pressed', String(Number(g.dataset.crtGo) === current)));
+  });
+
   const tune = (i: number) => {
     i = (i + chans.length) % chans.length;
+    if (strip.matches && Math.abs(at() - i) > 0.02) {
+      stage.scrollTo({ left: i * step(), behavior: reduced() ? 'instant' : 'smooth' });
+      return; // it goes on air when the scroll comes to rest
+    }
     if (i === current) return;
     clearTimeout(tuneTimer);
     if (reduced()) return land(i);
@@ -213,6 +257,7 @@ export function mountCrt() {
       const at = chans[i].querySelector('iframe')?.contentWindow?.location;
       if (at?.origin === location.origin && at.protocol.startsWith('http')) href = at.href;
     } catch {}
+    if (strip.matches) rest(); // tapped mid-swipe
     launch(crt, chans[i], href);
   };
 
@@ -237,7 +282,7 @@ export function mountCrt() {
   stage.querySelectorAll<HTMLElement>('[data-crt-step]').forEach((b) =>
     b.addEventListener('click', () => tune((current < 0 ? 0 : current) + Number(b.dataset.crtStep))),
   );
-  crt.querySelector('[data-crt-enter]')!.addEventListener('click', () => (current < 0 ? tune(0) : enter(current)));
+  crt.querySelector('[data-crt-enter]')!.addEventListener('click', () => (current < 0 ? tune(first()) : enter(current)));
   // The details' "Step inside" and the index below. A modified or middle click is left to
   // the browser (a new tab or window), like any link.
   document.querySelectorAll<HTMLAnchorElement>('[data-launch]').forEach((a) =>
@@ -258,12 +303,15 @@ export function mountCrt() {
     else if (e.key === '-') tune(current - 1);
   });
 
+  // CH 01, unless the carousel has already been swiped.
+  const first = () => (strip.matches ? Math.round(at()) : 0);
+
   // Power on to colour bars the first time the set is seen, then land on CH 01.
   new IntersectionObserver(
     ([e]) => {
       if (!e.isIntersecting || crt.classList.contains('is-on')) return;
       crt.classList.add('is-on');
-      setTimeout(() => current < 0 && tune(0), reduced() ? 0 : 1300);
+      setTimeout(() => current < 0 && tune(first()), reduced() ? 0 : 1300);
     },
     { threshold: 0.35 },
   ).observe(crt);
