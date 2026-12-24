@@ -34,9 +34,10 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
 
     {/* Focusable, so its number keys only work while you're in it. */}
     <div class="stage" data-stage style={`--n:${projects.length}`} role="group" tabindex="0" aria-label={s.label(projects.length)}>
-      {/* The channel on air, as an exhibit label, and a pager to flip channels. */}
+      {/* The channel on air, as an exhibit label, and a pager to flip channels.
+          On narrow screens the stage is a carousel you swipe (crt.css). */}
       <div class="placard">
-        <div aria-live="polite">
+        <div class="panels" aria-live="polite">
           {
             projects.map((p, i) => (
               <article class="panel" data-panel={i} hidden={i !== 0}>

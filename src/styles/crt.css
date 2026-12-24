@@ -11,6 +11,8 @@
   align-items: end;
   gap: clamp(18px, 2vw, 32px) clamp(20px, 3vw, 56px);
   margin-top: clamp(12px, 2vw, 32px);
+  /* Channels' details differ in height; without this Chromium scrolls the page to make up for it. */
+  overflow-anchor: none;
 }
 .stage:focus-visible { outline: 2px dashed var(--green); outline-offset: 8px; }
 
@@ -40,18 +42,19 @@
 .pager__ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
 .pager__tick { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: 9px; border-top: 2px solid rgb(242 244 240 / 0.2); color: rgb(242 244 240 / 0.55); text-align: left; transition: border-color 150ms, color 150ms; }
 .pager__tick span { font-size: 11px; }
-/* Only the channel on air (or under the pointer) names itself, running over its hidden
-   neighbours' names; the last one runs leftward, clear of the arrow. */
-.pager__tick small { width: max-content; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity 150ms; }
-.pager__tick:last-child { align-items: flex-end; }
-.pager__tick:last-child span { align-self: flex-start; }
+/* One name shows at a time, as it runs over its neighbours' room: the channel under the pointer,
+   or else the one on air. The last two run leftward, clear of the arrow. */
+.pager__tick small { width: max-content; font-size: 12px; white-space: nowrap; opacity: 0; }
+.pager__tick:nth-last-child(-n + 2) { align-items: flex-end; }
+.pager__tick:nth-last-child(-n + 2) span { align-self: flex-start; }
 .pager__tick[aria-pressed='true'] { border-top-color: var(--green); color: var(--paper); }
 .pager__tick[aria-pressed='true'] span { color: var(--green); }
 .pager__tick[aria-pressed='true'] small { opacity: 1; }
 .pager__tick:focus-visible, .pager__arrow:focus-visible { outline: 2px dashed var(--green); outline-offset: 3px; }
 @media (hover: hover) {
   .pager__tick:not([aria-pressed='true']):hover { border-top-color: var(--paper); color: var(--paper); }
-  .pager__tick:hover small { opacity: 1; }
+  .pager__ticks:has(.pager__tick:hover) small { opacity: 0; }
+  .pager__ticks .pager__tick:hover small { opacity: 1; }
   .pager__arrow:hover { background: var(--paper); color: var(--ink); }
 }
 .pager__tick:active { border-top-color: var(--paper); }
@@ -323,10 +326,47 @@
 }
 
 /* ------------------------------------------------------------------ narrow screens */
+/* A carousel. The stage itself scrolls sideways, edge to edge, one snap per channel: the details
+   are the slides, while the TV, the ticks and the credit stay put (sticky), so a swipe anywhere,
+   the TV included, flips channels. crt-set.ts slides the pictures inside the tube along with it.
+   Keep the width in step with `strip` there. */
 @media (max-width: 960px) {
-  .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tv' 'placard'; }
+  .work__intro { container-type: inline-size; } /* 100cqw: the page's column */
+  .stage {
+    --peek: 28px; /* how much of the next channel's details shows */
+    --between: 16px;
+    grid-template-columns: repeat(var(--n), calc(100cqw - var(--peek))) calc(var(--peek) - var(--between) + var(--gutter));
+    grid-template-areas: none;
+    align-items: start;
+    gap: 20px var(--between);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-left: var(--gutter);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+  .stage::-webkit-scrollbar { display: none; }
+  /* Room after the last channel, so it can snap too; Firefox won't scroll to an empty column. */
+  .stage::after { content: ''; grid-row: 3; grid-column: -2 / -1; height: 1px; }
+  .stage:focus-visible { outline-offset: -2px; }
+  .placard, .panels { display: contents; }
+  .stage__tv, .pager, .placard__credit { position: sticky; left: 0; grid-column: 1 / -1; justify-self: start; }
+  .stage__tv, .pager { width: 100cqw; }
+  .stage__tv { grid-area: 1 / 1 / 2 / -1; }
+  .pager { grid-row: 2; }
+  .panel, .panel[hidden] { display: grid; grid-row: 3; scroll-snap-align: start; scroll-snap-stop: always; }
+  .placard__credit { grid-row: 4; }
   .crt { width: min(100cqw, max(300px, 100svh - var(--header-h) - 170px) * var(--ar)); }
-  .placard { padding-bottom: 0; }
+
+  /* Swiping does the arrows' job; the ticks grow to a finger's size. */
+  .pager { grid-template-columns: minmax(0, 1fr); }
+  .pager__arrow, .pager__tick small { display: none; }
+  .pager__tick { min-height: 44px; }
+
+  /* Mid-swipe the pictures follow the finger: no easing, and no bend to redraw every frame. */
+  .crt.is-swiping .crt__ch { transition: none; filter: none; will-change: transform; }
 }
 @media (max-width: 640px) {
   .panel__summary { font-size: 14px; }

@@ -83,6 +83,64 @@ describe('engines', { concurrency: true }, () => {
         await page.close();
       });
 
+      test('a link to a section lands on its heading, just below the header', async () => {
+        for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+          const page = await open('/en/', { viewport, reducedMotion: 'reduce' });
+          for (const id of ['about', 'experience', 'work']) {
+            await page.locator(`.index a[href="#${id}"]`).evaluate((a) => a.click());
+            await page.waitForTimeout(300);
+            const [gap, on, theme] = await page.evaluate((id) => {
+              const header = document.querySelector('[data-header]');
+              const section = document.getElementById(id);
+              return [section.querySelector('.section__head').getBoundingClientRect().top - header.offsetHeight, header.dataset.on, section.dataset.theme];
+            }, id);
+            assert.ok(gap >= 0 && gap <= 40, `#${id} at ${viewport.width}px: heading ${gap}px below the header`);
+            assert.equal(on, theme, `#${id} at ${viewport.width}px: the header wears its colours`);
+          }
+          await page.close();
+        }
+      });
+
+      test('flipping channels keeps the page still, and one channel name shows at a time', async () => {
+        const page = await open('/en/');
+        await toTv(page);
+        await page.$eval('.pager', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const y = await page.evaluate(() => scrollY);
+        for (const i of [2, 1, 4, 2]) {
+          await page.click(`.pager__tick[data-crt-go="${i}"]`);
+          await page.waitForSelector(`[data-panel="${i}"]:not([hidden])`);
+          await page.waitForTimeout(100);
+          assert.equal(await page.evaluate(() => scrollY), y, `channel ${i + 1}`);
+        }
+        await page.hover('.pager__tick[data-crt-go="3"]');
+        const shown = await page.$$eval('.pager__tick small', (els) => els.flatMap((e, i) => (getComputedStyle(e).opacity === '0' ? [] : [i])));
+        assert.deepEqual(shown, [3]);
+        await page.close();
+      });
+
+      test('on a phone the TV is a carousel: where the swipe rests goes on air', async () => {
+        const page = await open('/en/', { viewport: { width: 390, height: 844 }, hasTouch: true });
+        await toTv(page);
+        const onAir = (i) =>
+          page.waitForFunction((i) => {
+            const on = [...document.querySelectorAll('.crt__ch:not([hidden])')];
+            const tick = document.querySelector('.pager__tick[aria-pressed="true"]');
+            return on.length === 1 && on[0].dataset.crtCh === String(i) && !on[0].style.transform && tick.dataset.crtGo === String(i);
+          }, i);
+        await onAir(0);
+        const left = await page.$eval('.crt', (e) => e.getBoundingClientRect().left);
+        await page.$eval('.stage', (e) => e.scrollBy({ left: 300, behavior: 'smooth' })); // a swipe, short of a full slide
+        await onAir(1);
+        await page.click('.pager__tick[data-crt-go="4"]'); // the last one can snap too
+        await onAir(4);
+        assert.equal(await page.$eval('.crt', (e) => e.getBoundingClientRect().left), left, 'the set stays put');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'the page itself does not scroll sideways');
+        await page.setViewportSize({ width: 1280, height: 800 }); // out of the carousel, still on the same channel
+        await onAir(4);
+        await page.waitForSelector('[data-panel="4"]:not([hidden])');
+        await page.close();
+      });
+
       test('stepping inside a demo that is still loading goes to the demo', async () => {
         slow = 6000; // longer than the set waits for it
         const page = await open('/en/', { extraHTTPHeaders: { 'x-slow': '1' } });
