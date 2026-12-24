@@ -15,7 +15,7 @@ const pages = { en: read('en/index.html'), es: read('es/index.html') };
 describe('page copy and metadata', () => {
   test('the title states the role', () => {
     for (const html of Object.values(pages)) {
-      assert.match(html, /<title>Gerardo Sanchez · Data &amp; AI Engineer<\/title>/);
+      assert.match(html, /<title>Gerardo Sanchez · AI Engineer<\/title>/);
     }
   });
 
@@ -149,6 +149,22 @@ describe('in the browser', () => {
   after(async () => {
     await browser?.close();
     server?.close();
+  });
+
+  test('every line of the About slogan fits on one line', async () => {
+    const page = await browser.newPage();
+    for (const locale of ['en', 'es']) {
+      await page.goto(`${base}/${locale}/`);
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const broken = await page.$$eval('.statement__line', (lines) =>
+          lines.filter((l) => l.offsetHeight > parseFloat(getComputedStyle(l).fontSize) * 1.5 || l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent.trim()),
+        );
+        assert.deepEqual(broken, [], `/${locale}/ at ${width}px`);
+      }
+    }
+    await page.close();
   });
 
   test('an experience link shows a focus ring from the keyboard', async () => {
