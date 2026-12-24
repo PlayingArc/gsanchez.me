@@ -1,4 +1,5 @@
 # Merging to main deploys the site (Cloudflare Workers Builds), so every PR runs the checks first.
+# Once they pass on main, the public mirror (PlayingArc/gsanchez.me) is brought up to date.
 name: Checks
 on:
   pull_request:
@@ -26,3 +27,37 @@ jobs:
       - run: npm run check
       - run: npm test
         if: ${{ !cancelled() }}
+
+  # The mirror carries this file too, so the job only runs in the private repo.
+  publish-mirror:
+    needs: checks
+    if: github.repository == 'PlayingArc/portfolio' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install git-filter-repo and gitleaks
+        run: |
+          mkdir "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          echo 'git-filter-repo==2.47.0 --hash=sha256:2cd04929b9024e83e65db571cbe36aec65ead0cb5f9ec5abe42158654af5ad83' > requirements.txt
+          python3 -m venv venv
+          venv/bin/pip install --quiet --only-binary :all: --require-hashes -r requirements.txt
+          curl -fsSLo gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          tar -xzf gitleaks.tar.gz -C venv/bin gitleaks
+      # MIRROR_DEPLOY_KEY can write to the mirror and nothing else. The script pushes only if its
+      # scan finds no secret and no personal email.
+      - name: Clean, scan and publish
+        env:
+          MIRROR_DEPLOY_KEY: ${{ secrets.MIRROR_DEPLOY_KEY }}
+        run: |
+          (umask 077 && printf '%s\n' "$MIRROR_DEPLOY_KEY" > "$RUNNER_TEMP/mirror_key")
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/mirror_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts"
+          unset MIRROR_DEPLOY_KEY
+          TOOLS="$RUNNER_TEMP/tools/venv/bin" SRC="$GITHUB_WORKSPACE" scripts/publish-mirror.sh
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/mirror_key"
