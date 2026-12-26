@@ -29,7 +29,8 @@ jobs:
           node-version-file: .nvmrc
       - run: npm ci
       - run: npm audit
-      - run: npm audit signatures
+      # Node 22's own npm (10.9.9) fails here on packages whose attestations are fine (EMISSINGSIGNATUREKEY).
+      - run: npx --yes npm@11.12.0 audit signatures
         if: ${{ !cancelled() }}
 
   secrets:
