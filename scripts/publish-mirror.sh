@@ -4,6 +4,7 @@
 #
 # Cleaning, on a fresh clone so this checkout is never touched:
 #   - drops .wrangler/ (local Wrangler state, once committed by mistake; it holds local paths)
+#   - drops .github/dependabot.yml, or Dependabot would open its pull requests on the mirror too
 #   - rewrites personal Gmail addresses to the GitHub noreply address, in commit metadata and in
 #     every file and message (an earlier version of this script spelled one out)
 # then scans the result with gitleaks and refuses to push if it finds anything.
@@ -40,7 +41,7 @@ git log --all --format='%ae%n%ce' | sort -u | { grep -E "^$PERSONAL\$" || true; 
 echo "regex:$PERSONAL==>$NOREPLY" >"$work/replace"
 
 git filter-repo --quiet --force \
-  --path .wrangler/ --invert-paths \
+  --path .wrangler/ --path .github/dependabot.yml --invert-paths \
   --mailmap "$work/mailmap" --replace-text "$work/replace" --replace-message "$work/replace"
 
 # grep -c reads to the end: with -q it stops at the first match, git dies of SIGPIPE, and pipefail

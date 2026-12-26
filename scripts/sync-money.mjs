@@ -110,7 +110,8 @@ if (!source) {
 }
 
 try {
-  run('npm', ['ci', '--no-audit', '--no-fund'], source);
+  // This repo's .npmrc doesn't reach the clone, so its install scripts are turned off here.
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], source);
   // The demo builds only static files from invented data: no database, YNAB, OpenAI or secrets.
   run('npm', ['run', 'demo:build'], source, {
     DEMO_BASE_PATH: '/{locale}/demos/money-on-rails',

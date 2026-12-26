@@ -59,7 +59,8 @@ if (!source) {
 }
 
 try {
-  run('npm', ['ci', '--no-audit', '--no-fund'], source);
+  // This repo's .npmrc doesn't reach the clone, so its install scripts are turned off here.
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], source);
   run('npm', ['exec', '--', 'vite', 'build', '--mode', 'demo'], source);
   rmSync(target, { recursive: true, force: true });
   cpSync(join(source, 'dist'), target, { recursive: true });
