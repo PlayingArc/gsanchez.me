@@ -38,7 +38,11 @@ npx playwright-core install chromium firefox webkit
 ## Security
 
 - `public/_headers`: an enforced CSP that allows inline scripts only by hash, plus the other security and cache headers. `npm run sync:money` rewrites the Money on Rails hashes; `npm test` fails if any hash is out of date.
-- `.npmrc` keeps dependencies from running install scripts, and `scripts/build-env.mjs` keeps this shell's tokens out of the demo builds.
+- `.npmrc` keeps dependencies from running install scripts (the demo syncs do the same), and `scripts/build-env.mjs` keeps this shell's tokens and SSH agent out of the demo builds.
+- `.github/workflows/security.yml` fails on a known vulnerability (`npm audit`), a package whose registry signature doesn't verify, or a secret anywhere in the history (gitleaks). It runs on every PR and push to `main`, and every Monday, since advisories appear without the code changing.
+- `.github/dependabot.yml` proposes npm and GitHub Actions updates weekly, once a release is a week old. Node's version is by hand: keep `.nvmrc` on the latest 22.x security release.
+- `overrides` in `package.json` moves `svgo` onto patched `css-select`, `css-what` and `domutils`. Drop it once `svgo` depends on them itself (`npm audit` stays clean without it).
+- `tests/supply-chain.test.mjs` fails if the install-script block, the lockfile's integrity hashes, the pinned actions or the CSP's restrictions are loosened.
 - `/.well-known/security.txt` is renewed by each build and expires after a year without one.
 - `tests/untrusted-text.test.mjs` fails if a tracked file hides text from people that an AI agent would still read.
 
