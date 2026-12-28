@@ -81,10 +81,13 @@ describe('security headers (_headers)', () => {
     assert.match(headers, /^https:\/\/gsanchez\.me\/\*\n  Strict-Transport-Security: max-age=\d+/m);
   });
 
-  test('an enforced CSP for the whole site, with no inline scripts let through', () => {
+  test('an enforced CSP for the whole site, with no inline scripts let through and one outside origin', () => {
     assert.ok(policy, 'Content-Security-Policy under /*');
     assert.doesNotMatch(headers, /Report-Only/);
-    for (const [, scripts] of headers.matchAll(/script-src ([^;]+)/g)) assert.doesNotMatch(scripts, /unsafe|\*|https?:/);
+    const sources = [...headers.matchAll(/script-src ([^;]+)/g)].map((m) => m[1].split(' '));
+    assert.equal(sources.length, 3);
+    // Cloudflare Web Analytics is the only one; everything else is ours or allowed by hash.
+    for (const list of sources) assert.deepEqual(list.filter((s) => !s.startsWith("'sha256-")), ["'self'", 'https://static.cloudflareinsights.com']);
   });
 
   test("no line is over Cloudflare's 2,000 characters", () => {

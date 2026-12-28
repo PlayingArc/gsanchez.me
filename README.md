@@ -37,7 +37,7 @@ npx playwright-core install chromium firefox webkit
 
 ## Security
 
-- `public/_headers`: an enforced CSP that allows inline scripts only by hash, plus the other security and cache headers. `npm run sync:money` rewrites the Money on Rails hashes; `npm test` fails if any hash is out of date.
+- `public/_headers`: an enforced CSP that allows inline scripts only by hash and one outside script, Cloudflare Web Analytics, plus the other security and cache headers. `npm run sync:money` rewrites the Money on Rails hashes; `npm test` fails if any hash is out of date.
 - `.npmrc` keeps dependencies from running install scripts (the demo syncs do the same), and `scripts/build-env.mjs` keeps this shell's tokens and SSH agent out of the demo builds.
 - `.github/workflows/security.yml` fails on a known vulnerability (`npm audit`), a package whose registry signature doesn't verify, or a secret anywhere in the history (gitleaks). It runs on every PR and push to `main`, and every Monday, since advisories appear without the code changing.
 - `.github/dependabot.yml` proposes npm and GitHub Actions updates weekly, once a release is a week old. Node's version is by hand: keep `.nvmrc` on the latest 22.x security release.

@@ -86,7 +86,7 @@ function addCsp() {
   let n = 0;
   const headers = readFileSync(file, 'utf8').replace(
     /^(\/(?:en|es)\/demos\/money-on-rails\/\*\n  ! Content-Security-Policy\n  Content-Security-Policy: .*?script-src )[^;]+/gm,
-    (_, before) => (n++, `${before}'self' ${[...hashes].sort().join(' ')}`),
+    (_, before) => (n++, `${before}'self' https://static.cloudflareinsights.com ${[...hashes].sort().join(' ')}`),
   );
   if (n !== locales.length) throw new Error(`Expected a Money on Rails CSP per language in ${file}, found ${n}`);
   const long = headers.split('\n').find((line) => line.length > 2000);
