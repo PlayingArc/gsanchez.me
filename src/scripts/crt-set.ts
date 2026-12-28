@@ -127,6 +127,26 @@ export function mountCrt() {
   screen.addEventListener('pointerenter', tryLive);
   screen.addEventListener('pointerleave', tryLive);
 
+  // A wheel over the screen that lands on the page instead of in the live demo (over "Step
+  // inside", or before the demo has thawed) scrolls the demo all the same, not the page under
+  // the set. One still carrying the page along (it scrolled just now) is left to the page, and a
+  // channel that isn't playing live has nothing to scroll.
+  let pageMoved = 0;
+  addEventListener('scroll', () => (pageMoved = performance.now()), { passive: true });
+  screen.addEventListener(
+    'wheel',
+    (e) => {
+      const c = chans[current];
+      const root = c?.classList.contains('is-live') ? c.querySelector('iframe')?.contentDocument?.scrollingElement : null;
+      if (!root || !e.cancelable || isTouch() || performance.now() - pageMoved < 200) return;
+      e.preventDefault();
+      // As far as the wheel would take the demo itself (in its own pixels, as the browser does).
+      const px = e.deltaMode === 2 ? root.clientHeight : e.deltaMode === 1 ? 16 : 1;
+      root.scrollBy({ left: e.deltaX * px, top: e.deltaY * px, behavior: 'instant' });
+    },
+    { passive: false },
+  );
+
   let current = -1;
   let osdTimer = 0;
   let tuneTimer = 0;
@@ -381,13 +401,18 @@ function backToTop(still: boolean) {
 }
 
 // On the set, a demo drops its own "back to gsanchez.me" bar and its scrollbars; stepping
-// inside puts them back, as the real page has them.
+// inside puts them back, as the real page has them. Its scrolling stays on the screen: at the
+// demo's top or bottom it doesn't run on into the page. A panel in it that holds on to its own
+// (overscroll-behavior: contain) hands it on to the demo instead: Chromium latches the wheel to
+// such a panel even when it has nothing to scroll, so over one the gesture did nothing.
 function onSet(doc: Document, on = true) {
   doc.querySelector('style[data-on-set]')?.remove();
   if (!on) return;
   const st = doc.createElement('style');
   st.dataset.onSet = '';
-  st.textContent = '.dz-frame{display:none!important} html{scrollbar-width:none} ::-webkit-scrollbar{display:none}';
+  st.textContent =
+    '.dz-frame{display:none!important} html{scrollbar-width:none} ::-webkit-scrollbar{display:none}' +
+    ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}';
   doc.head.append(st);
 }
 
