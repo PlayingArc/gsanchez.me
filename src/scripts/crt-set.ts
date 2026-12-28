@@ -5,6 +5,8 @@
 // iframe you can hover and click); stepping inside switches the set off and the
 // whole viewport on, as a big TV showing the real thing. This site's own channel plays
 // a static twin of the page; stepping inside it just takes you back to the top.
+// On narrow screens there is no set: each channel is a poster in a carousel you swipe (crt.css),
+// its demo laid out for a phone, and stepping inside grows the demo out of the poster.
 
 import { DASH_W, DASH_H } from './dashboards';
 import { scramble } from './scramble';
@@ -33,8 +35,9 @@ export const CRT = {
   ] as Rect[],
 };
 
-// Live demos lay out at this desktop width, then scale down into the tube.
+// Live demos lay out at this width, then scale down into the tube, or into a phone's poster.
 const LIVE_W = 1024;
+const POSTER_W = 390;
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -51,18 +54,41 @@ export function mountCrt() {
   const osd = crt.querySelector<HTMLElement>('[data-crt-osd]')!;
   const tag = crt.querySelector<HTMLElement>('[data-crt-tag]')!;
 
-  // Fit the 640×480 static screens inside the tube, centred, and size the live ones.
-  new ResizeObserver(() => {
-    const w = screen.clientWidth;
-    const h = screen.clientHeight;
-    const k = Math.min(w / DASH_W, h / DASH_H);
-    screen.style.setProperty('--k', String(k));
-    screen.style.setProperty('--ox', `${(w - DASH_W * k) / 2}px`);
-    screen.style.setProperty('--oy', `${(h - DASH_H * k) / 2}px`);
-    screen.style.setProperty('--lk', String(w / LIVE_W));
-    screen.style.setProperty('--lh', `${(h * LIVE_W) / w}px`);
-    bend(w, h);
-  }).observe(screen);
+  const strip = matchMedia('(max-width: 960px)'); // the posters; as in crt.css
+  const slots = panels.map((p) => p.querySelector<HTMLElement>('[data-screen]')!);
+
+  // The channels play on the TV or, on narrow screens, each on its own poster. Moving an iframe
+  // reloads it, so a demo already playing starts over when the window crosses the breakpoint.
+  const bars = screen.querySelector('.crt__bars')!;
+  const seat = () =>
+    chans.forEach((c, i) => {
+      c.querySelector('iframe')?.remove();
+      c.classList.remove('is-live');
+      if (strip.matches) slots[i].append(c);
+      else bars.before(c);
+    });
+  if (strip.matches) seat();
+
+  // Fit the 640×480 static screens (whole in the tube, filling a poster) and size the live ones.
+  const fit = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const box = target as HTMLElement;
+      const w = box.clientWidth;
+      const h = box.clientHeight;
+      if (!w || !h) continue; // the one of the two that isn't showing
+      const poster = box !== screen;
+      const k = Math[poster ? 'max' : 'min'](w / DASH_W, h / DASH_H);
+      const lw = poster ? POSTER_W : LIVE_W;
+      box.style.setProperty('--k', String(k));
+      box.style.setProperty('--ox', `${poster ? 0 : (w - DASH_W * k) / 2}px`);
+      box.style.setProperty('--oy', `${poster ? 0 : (h - DASH_H * k) / 2}px`);
+      box.style.setProperty('--lw', `${lw}px`);
+      box.style.setProperty('--lk', String(w / lw));
+      box.style.setProperty('--lh', `${(h * lw) / w}px`);
+      if (!poster) bend(w, h);
+    }
+  });
+  [screen, ...slots].forEach((el) => fit.observe(el));
 
   // The filter works in the screen's pixels, so it's sized to it. It stays off until its map has
   // loaded: a browser that won't fetch it keeps the flat picture instead of losing it.
@@ -124,6 +150,7 @@ export function mountCrt() {
   let current = -1;
   let osdTimer = 0;
   let tuneTimer = 0;
+  let nextTimer = 0;
 
   // What the corner tag says about the channel on air.
   const say = () => {
@@ -195,11 +222,11 @@ export function mountCrt() {
     current = i;
     crt.classList.add('has-signal');
     chans.forEach((c, k) => (c.hidden = k !== i));
-    gos.forEach((g) => g.setAttribute('aria-pressed', String(Number(g.dataset.crtGo) === i)));
+    light(i);
     panels.forEach((p) => {
       const on = Number(p.dataset.panel) === i;
       p.hidden = !on;
-      if (on) p.querySelectorAll<HTMLElement>('[data-scramble-child]').forEach((el) => scramble(el, 700));
+      if (on && !strip.matches) p.querySelectorAll<HTMLElement>('.panel__line, [data-scramble-child]').forEach((el) => scramble(el, 700));
     });
     osd.textContent = `CH ${pad(i)}`;
     crt.classList.add('show-osd');
@@ -207,13 +234,46 @@ export function mountCrt() {
     osdTimer = window.setTimeout(() => crt.classList.remove('show-osd'), 1800);
     goLive(chans[i]);
     say();
+    // The next poster peeks in: have its demo playing by the time it's swiped to.
+    clearTimeout(nextTimer);
+    if (strip.matches && chans[i + 1]) nextTimer = window.setTimeout(() => goLive(chans[i + 1]), 900);
   };
+
+  // The carousel. Its scroll position is the channel: swiping, the ticks and the keys all scroll
+  // it, and the poster it rests on goes on air.
+  const step = () => panels[1].offsetLeft - panels[0].offsetLeft;
+  const at = () => Math.min(Math.max(stage.scrollLeft / step(), 0), chans.length - 1); // Safari rubber-bands
+  const light = (i: number) => gos.forEach((g) => g.setAttribute('aria-pressed', String(Number(g.dataset.crtGo) === i)));
+  let restTimer = 0;
+  const slide = () => {
+    if (!strip.matches || crt.classList.contains('is-leaving')) return;
+    const x = at();
+    const near = Math.round(x);
+    light(near);
+    // Not `scrollend`, which older Safaris lack. A finger holding it between two posters isn't rest.
+    clearTimeout(restTimer);
+    restTimer = window.setTimeout(() => {
+      if (strip.matches && Math.abs(x - near) <= 0.02 && near !== current) land(near);
+    }, 120);
+  };
+  stage.addEventListener('scroll', slide, { passive: true });
+  strip.addEventListener('change', () => {
+    clearTimeout(restTimer);
+    clearTimeout(nextTimer);
+    seat();
+    if (strip.matches) stage.scrollTo({ left: Math.max(current, 0) * step(), behavior: 'instant' });
+    if (current >= 0) land(current);
+  });
 
   const tune = (i: number) => {
     i = (i + chans.length) % chans.length;
+    if (strip.matches && Math.abs(at() - i) > 0.02) {
+      stage.scrollTo({ left: i * step(), behavior: reduced() ? 'instant' : 'smooth' });
+      return; // it goes on air when the scroll comes to rest
+    }
     if (i === current) return;
     clearTimeout(tuneTimer);
-    if (reduced()) return land(i);
+    if (reduced() || strip.matches) return land(i);
     crt.classList.remove('is-tuning');
     void crt.offsetWidth; // restart the snow burst
     crt.classList.add('is-tuning');
@@ -229,16 +289,19 @@ export function mountCrt() {
     if (chans[i].dataset.here !== undefined) return here();
     let href = chans[i].dataset.href!;
     try {
-      href = chans[i].querySelector('iframe')?.contentWindow?.location.href ?? href;
+      // A demo still on its way reads about:blank, which is nowhere to send anyone.
+      const at = chans[i].querySelector('iframe')?.contentWindow?.location;
+      if (at?.origin === location.origin && at.protocol.startsWith('http')) href = at.href;
     } catch {}
-    launch(crt, chans[i], href);
+    if (strip.matches) grow(crt, chans[i], href);
+    else launch(crt, chans[i], href);
   };
 
   // The set switches off as for any channel, then you're back at the top where you already were.
   // It switches back on once it's out of sight, so it's still on air when you scroll down again.
   const here = () => {
     if (crt.classList.contains('is-leaving')) return;
-    if (reduced()) return backToTop(true);
+    if (reduced() || strip.matches) return backToTop(reduced());
     crt.classList.add('is-leaving');
     setTimeout(() => {
       backToTop(false);
@@ -255,14 +318,24 @@ export function mountCrt() {
   stage.querySelectorAll<HTMLElement>('[data-crt-step]').forEach((b) =>
     b.addEventListener('click', () => tune((current < 0 ? 0 : current) + Number(b.dataset.crtStep))),
   );
-  crt.querySelector('[data-crt-enter]')!.addEventListener('click', () => (current < 0 ? tune(0) : enter(current)));
+  crt.querySelector('[data-crt-enter]')!.addEventListener('click', () => (current < 0 ? tune(first()) : enter(current)));
   // The details' "Step inside" and the index below. A modified or middle click is left to
   // the browser (a new tab or window), like any link.
   document.querySelectorAll<HTMLAnchorElement>('[data-launch]').forEach((a) =>
     a.addEventListener('click', (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       e.preventDefault();
-      enter(Number(a.dataset.launch));
+      const i = Number(a.dataset.launch);
+      if (strip.matches && stage.contains(a) && i !== current) tune(i); // a poster peeking in
+      else enter(i);
+    }),
+  );
+  // On a phone the whole poster is the way in; one that's peeking comes to the front first.
+  panels.forEach((p, i) =>
+    p.addEventListener('click', (e) => {
+      if (!strip.matches || (e.target as Element).closest('a')) return;
+      if (i === current) enter(i);
+      else tune(i);
     }),
   );
 
@@ -276,15 +349,20 @@ export function mountCrt() {
     else if (e.key === '-') tune(current - 1);
   });
 
-  // Power on to colour bars the first time the set is seen, then land on CH 01.
-  new IntersectionObserver(
-    ([e]) => {
-      if (!e.isIntersecting || crt.classList.contains('is-on')) return;
+  // CH 01, unless the carousel has already been swiped.
+  const first = () => (strip.matches ? Math.round(at()) : 0);
+
+  // Power on to colour bars the first time the set is seen, then land on CH 01. Posters just start.
+  const seen = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting) || crt.classList.contains('is-on')) return;
       crt.classList.add('is-on');
-      setTimeout(() => current < 0 && tune(0), reduced() ? 0 : 1300);
+      setTimeout(() => current < 0 && tune(first()), reduced() || strip.matches ? 0 : 1300);
     },
     { threshold: 0.35 },
-  ).observe(crt);
+  );
+  seen.observe(crt);
+  slots.forEach((el) => seen.observe(el));
 
   // Coming back with the Back button can restore the page mid-launch; clear it.
   addEventListener('pageshow', (e) => {
@@ -296,7 +374,8 @@ export function mountCrt() {
       if (!c.classList.contains('is-inside')) return;
       c.hidePopover();
       c.removeAttribute('popover');
-      c.classList.remove('is-inside');
+      c.classList.remove('is-inside', 'is-growing');
+      c.getAnimations().forEach((a) => a.cancel());
       const f = c.querySelector('iframe');
       f?.removeAttribute('style');
       if (f?.contentDocument) onSet(f.contentDocument);
@@ -375,7 +454,7 @@ function launch(crt: HTMLElement, chan: HTMLElement, href: string) {
 
   Promise.all([wait(420), onAir]).then(([, ok]) => {
     document.documentElement.classList.add('is-launching');
-    if (!ok || !f) {
+    if (!ok || !f || !('showPopover' in chan)) { // no popover before Safari 17 and Firefox 125
       const black = document.createElement('div');
       black.className = 'launch';
       document.body.append(black);
@@ -390,4 +469,34 @@ function launch(crt: HTMLElement, chan: HTMLElement, href: string) {
     chan.showPopover();
     setTimeout(() => (location.href = href), 800);
   });
+}
+
+// Step inside from a poster: its demo, laid out at the window's size, grows from where it plays to
+// the whole screen (in the top layer, so it doesn't reload), and the page itself takes over.
+function grow(crt: HTMLElement, chan: HTMLElement, href: string) {
+  if (crt.classList.contains('is-leaving')) return;
+  const f = chan.querySelector<HTMLIFrameElement>('iframe.crt__live');
+  const doc = f?.contentDocument;
+  if (reduced() || !f || !doc || !chan.classList.contains('is-live') || !('showPopover' in chan)) {
+    location.href = href;
+    return;
+  }
+  crt.classList.add('is-leaving');
+  document.documentElement.classList.add('is-launching');
+  const r = chan.getBoundingClientRect();
+  const k = r.width / innerWidth;
+  onSet(doc, false);
+  f.contentWindow?.scrollTo(0, 0); // the real page opens at the top
+  chan.popover = 'manual';
+  chan.classList.add('is-inside', 'is-growing');
+  chan.showPopover();
+  chan.animate(
+    [
+      { transform: `translate(${r.left}px, ${r.top}px) scale(${k})`, clipPath: `inset(0 0 ${Math.max(innerHeight - r.height / k, 0)}px 0)` },
+      { transform: 'none', clipPath: 'inset(0)' },
+    ],
+    { duration: 480, easing: 'cubic-bezier(0.7, 0, 0.2, 1)', fill: 'both' },
+  );
+  // A timer, not the animation's end: a page in the background doesn't run animations.
+  setTimeout(() => (location.href = href), 500);
 }

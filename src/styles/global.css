@@ -33,11 +33,12 @@
   --plastic-shade: #c3c6bd;
 
   --font-sans: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Xanh Mono', ui-monospace, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-code: 'JetBrains Mono', ui-monospace, monospace;
 
   --gutter: clamp(16px, 2.2vw, 32px);
   --header-h: 56px;
+  --section-pad: clamp(80px, 12vw, 180px);
   --ease: cubic-bezier(0.7, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -250,7 +251,12 @@ ol, ul { list-style: none; }
 @keyframes nudge { 50% { transform: translateY(3px); } }
 
 /* ------------------------------------------------------------------ sections */
-.section { padding: clamp(80px, 12vw, 180px) var(--gutter); }
+.section { padding: var(--section-pad) var(--gutter); }
+/* A link to a section lands on its heading, a little below the header, not on the blank padding
+   above it. That also puts the section under the header, which then takes on its colours. */
+:is(#about, #work) { scroll-margin-top: calc(24px - var(--section-pad)); }
+#experience { scroll-margin-top: 24px; } /* no padding of its own */
+#contact { scroll-margin-top: calc(-1 * var(--header-h)); }
 .section__head {
   display: flex;
   align-items: center;
@@ -320,6 +326,8 @@ a.section__aside:hover { text-decoration: underline; text-underline-offset: 3px;
 /* ------------------------------------------------------------------ work */
 .work { background: radial-gradient(ellipse 90% 55% at 50% 30%, #141714 0%, var(--black) 72%); }
 .work__intro { padding-bottom: clamp(40px, 6vw, 80px); }
+/* Close to the TV, so a link to Work shows the channel buttons too on a laptop. */
+.work__intro .section__head { margin-bottom: clamp(12px, 1.5vw, 24px); }
 
 /* The TV's layers (see Work.astro, src/styles/crt.css): the render with its tube cut out,
    the screen behind it, the glass reflections on top. */

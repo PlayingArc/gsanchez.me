@@ -40,13 +40,13 @@ const last = data.months.length - 1;
           <path d="M4 34h32" stroke="currentColor" stroke-width="2" />
         </svg>
         <div>
-          <h1>Casa Zenzontle</h1>
+          <h1 translate="no">Casa Zenzontle</h1>
           <p>{t.tagline}</p>
         </div>
       </div>
     </header>
 
-    <form class="dz-filters" onsubmit="return false" aria-label={locale === 'en' ? 'Filters' : 'Filtros'}>
+    <form class="dz-filters" aria-label={locale === 'en' ? 'Filters' : 'Filtros'}>
       <p class="dz-sentence">
         <span>{t.showing}</span>
         <label class="sr-only" for="f-store">{t.storeFilter}</label>

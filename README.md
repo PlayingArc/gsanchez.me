@@ -6,6 +6,9 @@ One-page portfolio built with [Astro](https://astro.build). The build is static,
 npm install
 npm run dev      # http://localhost:4321
 npm run build    # static site in dist/
+npm test         # builds, then checks dist/ (tests/*.test.mjs; in Playwright's Chromium, CHROME=... to override)
+npx playwright-core install chromium   # once, and after a playwright-core update
+npm run fonts:google  # re-download the self-hosted Google Fonts into public/fonts/google/ (after changing FAMILIES)
 ```
 
 ## Where things live
@@ -14,7 +17,7 @@ npm run build    # static site in dist/
 |---|---|
 | `src/data/site.ts` | **All content**: name, bio, links, experience, projects, and each demo's URL (`href`) |
 | `src/styles/global.css` | Palette tokens (top of file), layout, CRT styling |
-| `src/scripts/ascii-field.ts` | Live ASCII backgrounds. The hero uses a lattice of rotating bars (after play.core's `sdf/rectangles`) that turn toward the pointer; contact uses large melting boxes. `SCENES` at the bottom tunes them |
+| `src/scripts/ascii-field.ts` | Live ASCII backgrounds. The hero uses a lattice of rotating bars (after play.core's `sdf/rectangles`) that turn toward the pointer; contact uses large melting boxes. `SCENES` at the bottom tunes them. Glyphs are set once in an atlas and only changed cells are repainted: setting text every frame took most of Safari's main thread |
 | `src/lib/ascii-type.ts` + `src/scripts/ascii-name.ts` | The name in ANSI Shadow block letters (generated at build time from `profile`), plus the pointer shimmer |
 | `src/scripts/dashboards.ts` | The static TV screens, one renderer per `Preview` in site.ts (HTML+SVG at 640×480, placeholder data) |
 | `resume/resume.html` | The résumé behind `public/gerardo-sanchez-resume.pdf`; see below |
@@ -23,6 +26,25 @@ npm run build    # static site in dist/
 | `src/components/Work.astro` | TV layout: which set goes where, size, casing (`sets`) |
 | `src/components/Twin.astro` + `src/pages/{en,es}/twin.astro` | The twin: a static, script-free copy of the whole page (hero, About, Experience, Work index, Contact), built from `site.ts`, that gsanchez.me's own channel plays (noindex, not in the sitemap; ~6 KB gzipped, fonts from cache). Step inside on that channel scrolls back to the top instead of opening it. Layout changes to those sections should show up here too |
 | `src/scripts/scramble.ts` | Decode-on-scroll and hover text effects (overlay, so layout never shifts) |
+
+## Browsers
+
+`tests/browsers.test.mjs` runs the page in Chromium, Firefox and WebKit under the CSP it ships with. It uses Playwright's own browsers and skips any that aren't installed:
+
+```
+npx playwright-core install chromium firefox webkit
+```
+
+## Security
+
+- `public/_headers`: an enforced CSP that allows inline scripts only by hash, plus the other security and cache headers. `npm run sync:money` rewrites the Money on Rails hashes; `npm test` fails if any hash is out of date.
+- `.npmrc` keeps dependencies from running install scripts (the demo syncs do the same), and `scripts/build-env.mjs` keeps this shell's tokens and SSH agent out of the demo builds.
+- `.github/workflows/security.yml` fails on a known vulnerability (`npm audit`), a package whose registry signature doesn't verify, or a secret anywhere in the history (gitleaks). It runs on every PR and push to `main`, and every Monday, since advisories appear without the code changing.
+- `.github/dependabot.yml` proposes npm and GitHub Actions updates weekly, once a release is a week old. Node's version is by hand: keep `.nvmrc` on the latest 22.x security release.
+- `overrides` in `package.json` moves `svgo` onto patched `css-select`, `css-what` and `domutils`. Drop it once `svgo` depends on them itself (`npm audit` stays clean without it).
+- `tests/supply-chain.test.mjs` fails if the install-script block, the lockfile's integrity hashes, the pinned actions or the CSP's restrictions are loosened.
+- `/.well-known/security.txt` is renewed by each build and expires after a year without one.
+- `tests/untrusted-text.test.mjs` fails if a tracked file hides text from people that an AI agent would still read.
 
 ## App Tarimas demo
 
@@ -38,7 +60,7 @@ TARIMAS_DIR=../path/to/checkout npm run sync:tarimas   # or builds a local check
 `public/gerardo-sanchez-resume.pdf` is printed from `resume/resume.html`, whose facts follow `src/data/site.ts` (it may be terser, never contradict it). It is public: no phone number. After editing the HTML:
 
 ```
-npm run resume                          # headless /usr/bin/chromium; fails if it runs past one page
+npm run resume                          # in Playwright's Chromium; fails if it runs past one page
 CHROME=/path/to/chrome npm run resume   # another browser
 ```
 

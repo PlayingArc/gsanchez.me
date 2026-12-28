@@ -5,11 +5,12 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { buildEnv } from './build-env.mjs';
 
 const REPO = 'https://github.com/PlayingArc/GSL.Tortiregias.AppTarimasWalmart.git';
 const target = resolve('public/demos/tarimas');
 
-const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' });
+const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: buildEnv() });
 
 const url = 'https://gsanchez.me/demos/tarimas/';
 const title = 'App Tarimas: etiquetas de tarimas para Walmart';
@@ -58,7 +59,8 @@ if (!source) {
 }
 
 try {
-  run('npm', ['ci', '--no-audit', '--no-fund'], source);
+  // This repo's .npmrc doesn't reach the clone, so its install scripts are turned off here.
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], source);
   run('npm', ['exec', '--', 'vite', 'build', '--mode', 'demo'], source);
   rmSync(target, { recursive: true, force: true });
   cpSync(join(source, 'dist'), target, { recursive: true });

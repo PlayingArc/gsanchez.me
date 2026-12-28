@@ -39,13 +39,13 @@ const last = data.months.length - 1;
           <path d="M9 11c0-4 4-6 7-5 2 1 3 1 4 1s2 0 4-1c3-1 7 1 7 5 0 5-2 7-2 11 0 4-1 11-4 11-2 0-2-4-3-7-1-2-1-3-2-3s-1 1-2 3c-1 3-1 7-3 7-3 0-4-7-4-11 0-4-2-6-2-11z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
         </svg>
         <div>
-          <h1>Molara Dental</h1>
+          <h1 translate="no">Molara Dental</h1>
           <p>{t.tagline}</p>
         </div>
       </div>
     </header>
 
-    <form class="dz-filters" onsubmit="return false" aria-label={locale === 'en' ? 'Filters' : 'Filtros'}>
+    <form class="dz-filters" aria-label={locale === 'en' ? 'Filters' : 'Filtros'}>
       <p class="dz-sentence">
         <span>{t.showing}</span>
         <label class="sr-only" for="f-clinic">{`${t.clinicFilter} / ${t.dentistFilter}`}</label>

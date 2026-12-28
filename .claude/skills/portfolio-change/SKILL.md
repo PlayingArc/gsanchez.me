@@ -31,6 +31,7 @@ Walk every row the change touches. Each row lists what to edit; the derived ones
 | Surface | Where | Add / rename / remove a demo or case study | Other changes |
 |---|---|---|---|
 | TV screen | `Preview` type in `src/data/site.ts`, plus a renderer in the `RENDER` map in `src/scripts/dashboards.ts` | add or drop the key and its renderer; rename its labels | — |
+| Poster (phones) | `POSTER` in `src/data/site.ts`: the project's colour, by `Preview` key, with ink set on it; the title breaks after its first word | add, rename or drop its colour, taken from the work itself; look at it at 390px wide in both locales | — |
 | Channel keys | `CRT.keys` in `src/scripts/crt-set.ts` has 4 keys; `Work.astro` only gives keys to the first 4 channels | check the new channel is still reachable (tuner, +/−) | — |
 | Index table, hero count, Work count | derived from `work.projects` in `src/components/Work.astro` and `heroIndex()` / `demoCount()` in `src/data/site.ts` (the site's own channel isn't counted as a demo) | check only | — |
 | Twin | `src/components/Twin.astro`, the static copy of the whole page that gsanchez.me's channel plays; its copy comes from `site.ts`, its CSS is a compact copy of `global.css` | keep the site's channel last | layout or markup change to the header, hero, About, Experience, Work index or Contact: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free and light |
@@ -52,7 +53,7 @@ Done when: every row of the change is edited or checked, and `rg -i '<old name o
 `resume/resume.html` follows site.ts's English copy: it may be terser, never contradicting it. Selected Projects lists every project on the site, **including the site itself** (gsanchez.me, the last of `work.projects`, linking the public mirror); never drop an entry to make the page fit. If `npm run resume` reports overflow, tighten wording or spacing instead. It is public (the repo is mirrored): no phone number, and the only email is `hello@gsanchez.me`.
 
 ```
-npm run resume    # prints to public/gerardo-sanchez-resume.pdf; CHROME=... to override /usr/bin/chromium
+npm run resume    # prints to public/gerardo-sanchez-resume.pdf; CHROME=... to override Playwright's Chromium
 ```
 
 The script fails if the content overflows one Letter page; trim copy until it passes.
@@ -72,6 +73,6 @@ Done when: every box is ticked, with the output in the PR body.
 
 ## 6. After merge
 
-The public mirror (PlayingArc/gsanchez.me) updates only when someone runs `scripts/publish-mirror.sh` (it clones `main` itself, cleans and scans it; `DRY_RUN=1` first). Mention in the PR that it needs a publish.
+CI publishes the public mirror (PlayingArc/gsanchez.me) from `main` once the checks pass (`publish-mirror` in `.github/workflows/checks.yml`). So everything merged is public, commit messages included: keep employers' confidential details out of both.
 
-Done when: the PR says whether the mirror needs publishing.
+Done when: the `publish-mirror` job on `main` is green.

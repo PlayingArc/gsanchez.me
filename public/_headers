@@ -5,12 +5,47 @@ https://:preview.gsanchez.me/*
   X-Robots-Tag: noindex
 
 # Every host, previews included, so a preview shows anything these would break (#59).
+# The CSP is enforced. Scripts are our own files plus, by hash, the inline ones Astro builds (the
+# "js" class in Base.astro and the three language redirects from LanguageRedirect.astro);
+# tests/carry-over.test.mjs fails when one changes and its hash here doesn't. Inline handlers
+# (onclick="…") never run. Inline styles are for the style attributes, data: images for the CSS's
+# SVG noise and select arrows, and the TV's iframes are same-origin. Fonts are self-hosted
+# (public/fonts/google), so no Google origins. Cloudflare drops a line over 2,000 characters.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U=' 'sha256-xEMRRTz6oY2/+52ytDy4nfmo1ruqFmV5EXUm0UV4iBI=' 'sha256-cpjgph0iMuquLF0f8agQ4Iyo+2OvpshsaSGPhRxeSzc=' 'sha256-ZFN3RynP9uBYtzP84ZOx0g3z7S5Pas3gyk7hrdF29mE='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# The Money on Rails demo is a synced Next.js export with inline scripts of its own.
+# `npm run sync:money` writes their hashes here; don't edit them by hand. Also YNAB's badge image.
+/en/demos/money-on-rails/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-/qUvg+32ReGjOLjiHY+fJvfN7UnIdu+Xwt6Rhkkeo5U=' 'sha256-71DKQQB6NGIhbl9Wa87a7AzvjtuTLKToHhg1oLe21lE=' 'sha256-7LLGcs5o6+wCEV0/KXlXVdJCBU2Sga9E77XpBzRQAqE=' 'sha256-8Ll8j50cjE+YCMeTL0B9R2V3IKEI/qizj11nHpUjP4Y=' 'sha256-9vdruF8BMMwhCx7l5LoeBiY2CwCU75DlQ01FlwbgunY=' 'sha256-B4o8hiZRIWewvDP1lAVMavA9Lr6L8gZSF4kjnP1Tgik=' 'sha256-K5UgB33Hv3m2pCKQbQnQmCEgHwzuySg45vvSP1IZTB0=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-TG3fvwtQxVEO4rskMhyLV2EuhRzHd6ED/FN+Y/C/Lws=' 'sha256-W9QCCt4MvZJ9UoH7LnHxXQfpiSlYSzIVJkrrOYjZirc=' 'sha256-X4AHomYPuzsWU5kk6AY9zNXULH4M/edjCz28JlpwUIU=' 'sha256-ZQrvtYGa7RBbQJf1EKOfyF0woHlJpdE0UO/K/rP3o3g=' 'sha256-aKYvRc//kwVpdEq6dwaog4vG4xcSB/E0bDJ5aNgwiHU=' 'sha256-pBvwz1Q+KKr0f8qChE4bQpiQDeNn7E6r/RzrGOddJNM=' 'sha256-xFvSdslOHZDk3FRt3uyIxuK3HmHyQyEJF8Q80J0ogVo=' 'sha256-xWC4Qa9hhz+Fk2IS/kNn4CfXmg5UcnGTdRJTn+srAwo=' 'sha256-yY6DmBwCxepnut/TYfL/zc90zrcfi/qR7T1Rrhsu8ek=' 'sha256-zFxmDx8Vv0SJa0dZg6tl8C+XgyLGMfZ0Zfl81hB/lp4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://api.ynab.com; connect-src 'self'; frame-src 'self'; worker-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+/es/demos/money-on-rails/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-/qUvg+32ReGjOLjiHY+fJvfN7UnIdu+Xwt6Rhkkeo5U=' 'sha256-71DKQQB6NGIhbl9Wa87a7AzvjtuTLKToHhg1oLe21lE=' 'sha256-7LLGcs5o6+wCEV0/KXlXVdJCBU2Sga9E77XpBzRQAqE=' 'sha256-8Ll8j50cjE+YCMeTL0B9R2V3IKEI/qizj11nHpUjP4Y=' 'sha256-9vdruF8BMMwhCx7l5LoeBiY2CwCU75DlQ01FlwbgunY=' 'sha256-B4o8hiZRIWewvDP1lAVMavA9Lr6L8gZSF4kjnP1Tgik=' 'sha256-K5UgB33Hv3m2pCKQbQnQmCEgHwzuySg45vvSP1IZTB0=' 'sha256-OBTN3RiyCV4Bq7dFqZ5a2pAXjnCcCYeTJMO2I/LYKeo=' 'sha256-TG3fvwtQxVEO4rskMhyLV2EuhRzHd6ED/FN+Y/C/Lws=' 'sha256-W9QCCt4MvZJ9UoH7LnHxXQfpiSlYSzIVJkrrOYjZirc=' 'sha256-X4AHomYPuzsWU5kk6AY9zNXULH4M/edjCz28JlpwUIU=' 'sha256-ZQrvtYGa7RBbQJf1EKOfyF0woHlJpdE0UO/K/rP3o3g=' 'sha256-aKYvRc//kwVpdEq6dwaog4vG4xcSB/E0bDJ5aNgwiHU=' 'sha256-pBvwz1Q+KKr0f8qChE4bQpiQDeNn7E6r/RzrGOddJNM=' 'sha256-xFvSdslOHZDk3FRt3uyIxuK3HmHyQyEJF8Q80J0ogVo=' 'sha256-xWC4Qa9hhz+Fk2IS/kNn4CfXmg5UcnGTdRJTn+srAwo=' 'sha256-yY6DmBwCxepnut/TYfL/zc90zrcfi/qR7T1Rrhsu8ek=' 'sha256-zFxmDx8Vv0SJa0dZg6tl8C+XgyLGMfZ0Zfl81hB/lp4='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://api.ynab.com; connect-src 'self'; frame-src 'self'; worker-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+
+# Built files with a hash of their content in the name: a new build means a new name, so they're
+# cached for good. Anything else keeps the default (revalidate on every visit).
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/demos/tarimas/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/en/demos/money-on-rails/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/es/demos/money-on-rails/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
 
 # HSTS on the production host only, without includeSubDomains or preload, so previews and
-# other subdomains are never pinned to it. No CSP yet: the TV's live iframes, the inline
-# scripts and style attributes, and Google Fonts need a policy worked out and tested first.
+# other subdomains are never pinned to it.
 https://gsanchez.me/*
   Strict-Transport-Security: max-age=31536000
+
+# The self-hosted Google Fonts files carry Google's version in their name (archivo-v25-latin.woff2),
+# so new font data means a new name and these can be cached for good. Only the .woff2 files:
+# fonts.css keeps its name, so it keeps the default revalidation.
+/fonts/google/*.woff2
+  Cache-Control: public, max-age=31536000, immutable

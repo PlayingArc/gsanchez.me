@@ -167,7 +167,7 @@ function money(locale: Locale) {
     <aside class="mor-rail">
       <div class="mor-brand">
         <span class="mor-logo">${svg(12, 12, '<path d="M3.3 11.6L6.1 1.4M10.9 11.6L8.1 1.4M4.6 8.6h4.8M5.4 5.6h3.2" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" transform="translate(-1 0)"/>')}</span>
-        <div><b>Money on Rails</b><small>${t.tagline}</small></div>
+        <div><b translate="no">Money on Rails</b><small>${t.tagline}</small></div>
       </div>
       <nav>${t.nav
         .map((label, i) => `<span class="${i === 0 ? 'is-on' : ''}">${svg(9, 9, `<g fill="none" stroke="currentColor" stroke-width="1.3" transform="scale(.64)">${icons[i]}</g>`)}${label}</span>`)
@@ -333,7 +333,7 @@ function tarimas() {
 // brand swaps its tokens. Their headers, filter sentence and KPI strip match.
 
 const dzHead = (logo: string, name: string, tagline: string) =>
-  `<header class="dzs-head">${logo}<div><h3>${name}</h3><p>${tagline}</p></div></header>`;
+  `<header class="dzs-head">${logo}<div><h3 translate="no">${name}</h3><p>${tagline}</p></div></header>`;
 
 const dzSentence = (parts: (string | [string])[]) =>
   `<p class="dzs-sentence">${parts

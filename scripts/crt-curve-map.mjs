@@ -7,7 +7,7 @@
 //
 // The bend fits the picture to the render's actual glass opening, measured off its alpha into
 // scripts/crt-opening.json. If the render changes, measure it again first:
-//   CHROME=/path/to/chrome npm run crt:curve -- --measure
+//   [CHROME=/path/to/chrome] npm run crt:curve -- --measure
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
@@ -161,8 +161,7 @@ console.log(
 // box's width, or null where the row is all bezel.
 async function measure() {
   const { chromium } = await import('playwright-core');
-  const executablePath = process.env.CHROME;
-  if (!executablePath) throw new Error('Set CHROME to a Chrome or Chromium executable.');
+  const executablePath = process.env.CHROME; // unset: Playwright's Chromium
   const browser = await chromium.launch({ executablePath });
   const page = await browser.newPage();
   const src = `data:image/webp;base64,${readFileSync('public/tv/ibm-pcjr.webp').toString('base64')}`;
