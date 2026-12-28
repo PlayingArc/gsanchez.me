@@ -89,6 +89,8 @@ describe('engines', { concurrency: true }, () => {
           for (const id of ['about', 'experience', 'work']) {
             await page.locator(`.index a[href="#${id}"]`).evaluate((a) => a.click());
             await page.waitForTimeout(300);
+            // The header changes with the next frame, which a busy machine can take longer over; the assert below reports a miss.
+            await page.waitForFunction((id) => document.querySelector('[data-header]').dataset.on === document.getElementById(id).dataset.theme, id, { timeout: 5000 }).catch(() => {});
             const [gap, on, theme] = await page.evaluate((id) => {
               const header = document.querySelector('[data-header]');
               const section = document.getElementById(id);
