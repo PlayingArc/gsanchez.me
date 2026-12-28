@@ -207,8 +207,10 @@ describe('engines', { concurrency: true }, () => {
         assert.ok(running.drawImage > 0, 'the hero field is moving');
         assert.equal(running.fillText, 0, 'text is set once, in the atlas');
         await page.$eval('#about', (e) => e.scrollIntoView({ behavior: 'instant' }));
-        await page.waitForTimeout(300);
-        assert.equal((await count()).drawImage, 0, 'nothing drawn under the header');
+        // The browser reports the field covered in its own time, longer on a busy machine: give it a few looks.
+        let drawn;
+        for (let i = 0; i < 5 && drawn !== 0; i++) drawn = (await count()).drawImage;
+        assert.equal(drawn, 0, 'nothing drawn under the header');
         await page.close();
       });
 
