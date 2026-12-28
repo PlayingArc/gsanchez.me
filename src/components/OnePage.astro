@@ -56,6 +56,10 @@ const person = {
   import { mountChrome } from '../scripts/chrome';
   import { mountTouch } from '../scripts/touch';
 
+  // The phone test for #35: ?scroll-log records jumps on screen, &fx=off switches the effects off.
+  const q = new URLSearchParams(location.search);
+  if (q.has('scroll-log')) import('../scripts/scroll-log').then((m) => m.mountScrollLog(q.get('fx') === 'off'));
+
   mountChrome();
   mountTouch();
   mountScramble();
