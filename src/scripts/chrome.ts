@@ -19,9 +19,12 @@ export function mountChrome() {
 
   const name = document.querySelectorAll<HTMLElement>('[data-drift]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let drifted = 0;
   const drift = () => {
     if (reduced) return;
-    const p = Math.min(scrollY / innerHeight, 1);
+    const p = Math.min(Math.max(scrollY / innerHeight, 0), 1); // Safari's rubber band goes below 0
+    if (p === drifted) return; // past the hero there's nothing left to move
+    drifted = p;
     name.forEach((el) => {
       const dir = Number(el.dataset.drift);
       el.style.transform = `translate3d(${dir * p * 12}vw, ${-p * 6}vh, 0)`;

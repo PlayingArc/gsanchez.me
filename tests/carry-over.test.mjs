@@ -15,7 +15,7 @@ const pages = { en: read('en/index.html'), es: read('es/index.html') };
 describe('page copy and metadata', () => {
   test('the title states the role', () => {
     for (const html of Object.values(pages)) {
-      assert.match(html, /<title>Gerardo Sanchez · Data &amp; AI Engineer<\/title>/);
+      assert.match(html, /<title>Gerardo Sanchez · AI Engineer<\/title>/);
     }
   });
 
@@ -73,7 +73,7 @@ describe('names are left untranslated', () => {
 
 describe('security headers (_headers)', () => {
   const headers = read('_headers');
-  const policy = headers.match(/^\/\*\n(?:  .*\n)*?  Content-Security-Policy-Report-Only: (.+)$/m)?.[1];
+  const policy = headers.match(/^\/\*\n(?:  .*\n)*?  Content-Security-Policy: (.+)$/m)?.[1];
 
   test('nosniff and a referrer policy on every host, HSTS on production', () => {
     assert.match(headers, /^\/\*\n(?:  .*\n)*?  X-Content-Type-Options: nosniff$/m);
@@ -81,9 +81,31 @@ describe('security headers (_headers)', () => {
     assert.match(headers, /^https:\/\/gsanchez\.me\/\*\n  Strict-Transport-Security: max-age=\d+/m);
   });
 
-  test('a report-only CSP for the whole site', () => {
-    assert.ok(policy, 'Content-Security-Policy-Report-Only under /*');
-    assert.doesNotMatch(headers, /^\s*Content-Security-Policy:/m, 'not enforced yet');
+  test('an enforced CSP for the whole site, with no inline scripts let through and one outside origin', () => {
+    assert.ok(policy, 'Content-Security-Policy under /*');
+    assert.doesNotMatch(headers, /Report-Only/);
+    const sources = [...headers.matchAll(/script-src ([^;]+)/g)].map((m) => m[1].split(' '));
+    assert.equal(sources.length, 3);
+    // Cloudflare Web Analytics is the only one; everything else is ours or allowed by hash.
+    for (const list of sources) assert.deepEqual(list.filter((s) => !s.startsWith("'sha256-")), ["'self'", 'https://static.cloudflareinsights.com']);
+  });
+
+  test("no line is over Cloudflare's 2,000 characters", () => {
+    for (const line of headers.split('\n')) assert.ok(line.length <= 2000, `${line.length}: ${line.slice(0, 60)}`);
+  });
+
+  test('the Money on Rails CSP allows its inline scripts by hash', () => {
+    for (const l of ['en', 'es']) {
+      const csp = headers.match(new RegExp(`^/${l}/demos/money-on-rails/\\*\\n  ! Content-Security-Policy\\n  Content-Security-Policy: (.+)$`, 'm'))?.[1];
+      assert.ok(csp, l);
+      const dir = join(dist, l, 'demos/money-on-rails');
+      for (const f of readdirSync(dir, { recursive: true }).filter((f) => f.endsWith('.html'))) {
+        for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+          const hash = `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`;
+          assert.ok(csp.includes(hash), `${l}/${f}: run \`node scripts/sync-money.mjs --meta-only\``);
+        }
+      }
+    }
   });
 
   test("the CSP allows each of the site's own inline scripts by hash", () => {
@@ -130,6 +152,22 @@ describe('in the browser', () => {
   after(async () => {
     await browser?.close();
     server?.close();
+  });
+
+  test('every line of the About slogan fits on one line', async () => {
+    const page = await browser.newPage();
+    for (const locale of ['en', 'es']) {
+      await page.goto(`${base}/${locale}/`);
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        const broken = await page.$$eval('.statement__line', (lines) =>
+          lines.filter((l) => l.offsetHeight > parseFloat(getComputedStyle(l).fontSize) * 1.5 || l.scrollWidth > l.clientWidth + 1).map((l) => l.textContent.trim()),
+        );
+        assert.deepEqual(broken, [], `/${locale}/ at ${width}px`);
+      }
+    }
+    await page.close();
   });
 
   test('an experience link shows a focus ring from the keyboard', async () => {

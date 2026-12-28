@@ -11,6 +11,8 @@
   align-items: end;
   gap: clamp(18px, 2vw, 32px) clamp(20px, 3vw, 56px);
   margin-top: clamp(12px, 2vw, 32px);
+  /* Channels' details differ in height; without this Chromium scrolls the page to make up for it. */
+  overflow-anchor: none;
 }
 .stage:focus-visible { outline: 2px dashed var(--green); outline-offset: 8px; }
 
@@ -18,6 +20,9 @@
 .placard { grid-area: placard; display: flex; flex-direction: column; gap: 34px; min-width: 0; padding-bottom: 4%; }
 .panel[hidden] { display: none; }
 .panel { display: grid; gap: 18px; }
+/* Only a phone's poster (below) has these. */
+.panel__top, .panel__screen { display: none; }
+.panel__line { display: inline-block; white-space: pre; }
 .panel__count { color: var(--soft); }
 .panel__count b { font-weight: 400; color: var(--green); }
 .panel__title { font-size: clamp(40px, 4.2vw, 72px); font-weight: 680; font-variation-settings: 'wdth' 75; line-height: 0.9; letter-spacing: -0.035em; }
@@ -40,18 +45,19 @@
 .pager__ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
 .pager__tick { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: 9px; border-top: 2px solid rgb(242 244 240 / 0.2); color: rgb(242 244 240 / 0.55); text-align: left; transition: border-color 150ms, color 150ms; }
 .pager__tick span { font-size: 11px; }
-/* Only the channel on air (or under the pointer) names itself, running over its hidden
-   neighbours' names; the last one runs leftward, clear of the arrow. */
-.pager__tick small { width: max-content; font-size: 12px; white-space: nowrap; opacity: 0; transition: opacity 150ms; }
-.pager__tick:last-child { align-items: flex-end; }
-.pager__tick:last-child span { align-self: flex-start; }
+/* One name shows at a time, as it runs over its neighbours' room: the channel under the pointer,
+   or else the one on air. The last two run leftward, clear of the arrow. */
+.pager__tick small { width: max-content; font-size: 12px; white-space: nowrap; opacity: 0; }
+.pager__tick:nth-last-child(-n + 2) { align-items: flex-end; }
+.pager__tick:nth-last-child(-n + 2) span { align-self: flex-start; }
 .pager__tick[aria-pressed='true'] { border-top-color: var(--green); color: var(--paper); }
 .pager__tick[aria-pressed='true'] span { color: var(--green); }
 .pager__tick[aria-pressed='true'] small { opacity: 1; }
 .pager__tick:focus-visible, .pager__arrow:focus-visible { outline: 2px dashed var(--green); outline-offset: 3px; }
 @media (hover: hover) {
   .pager__tick:not([aria-pressed='true']):hover { border-top-color: var(--paper); color: var(--paper); }
-  .pager__tick:hover small { opacity: 1; }
+  .pager__ticks:has(.pager__tick:hover) small { opacity: 0; }
+  .pager__ticks .pager__tick:hover small { opacity: 1; }
   .pager__arrow:hover { background: var(--paper); color: var(--ink); }
 }
 .pager__tick:active { border-top-color: var(--paper); }
@@ -133,7 +139,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  width: 1024px;
+  width: var(--lw, 1024px);
   height: var(--lh, 768px);
   border: 0;
   background: #000;
@@ -173,16 +179,23 @@
   pointer-events: none;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.6 -0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-color: rgb(30 30 30 / 0.6);
-  animation: snow 0.18s steps(3) infinite;
 }
+/* Only while there's snow to see: an infinite animation keeps the whole set repainting. */
+.crt:is(.is-tuning, .is-on:not(.has-signal)) .crt__snow { animation: snow 0.18s steps(3) infinite; }
 .crt.is-on:not(.has-signal) .crt__snow { opacity: 0.28; background-color: transparent; }
 .crt.is-tuning .crt__snow { opacity: 1; }
 .crt.is-tuning .crt__ch { transform: translateY(-6%) scaleY(1.04); filter: brightness(1.7) contrast(1.4); }
 .crt.is-curved.is-tuning .crt__ch { filter: url(#crt-curve) brightness(1.7) contrast(1.4); }
-/* iOS WebKit paints an iframe under an SVG filter black, so on touch the live demo
-   stays flat (its static preview still bends). */
-.is-touch .crt.is-curved .crt__ch.is-live { filter: none; }
-.is-touch .crt.is-curved.is-tuning .crt__ch.is-live { filter: brightness(1.7) contrast(1.4); }
+/* WebKit (Safari on the Mac too, not just iOS) paints an iframe under an SVG filter black, so
+   there the live demo stays flat; its static preview still bends. Only WebKit knows the
+   -apple-system-body font. */
+@supports (font: -apple-system-body) {
+  .crt.is-curved .crt__ch.is-live { filter: none; }
+  .crt.is-curved.is-tuning .crt__ch.is-live { filter: brightness(1.7) contrast(1.4); }
+}
+/* The roll bar only passes while the set warms up. Over a picture it's barely there, yet each step
+   makes Chromium run the bend filter again: 16 fps with it, 60 without (software rendering, #77). */
+.crt.has-signal .tv__fx::after { animation: none; }
 @keyframes snow { 0% { transform: translate(0, 0); } 33% { transform: translate(-7%, 5%); } 66% { transform: translate(6%, -8%); } 100% { transform: translate(-3%, 9%); } }
 
 /* The channel number, flashed on screen as it lands. */
@@ -316,11 +329,86 @@
 }
 
 /* ------------------------------------------------------------------ narrow screens */
+/* Posters. The stage itself scrolls sideways, edge to edge, one snap per channel, with the
+   neighbours peeking in. Each channel is a poster in its own colour (POSTER in site.ts): the title
+   across it and the demo, laid out for a phone, running off its corner. The TV stays out of it.
+   Keep the width in step with `strip` in crt-set.ts. */
 @media (max-width: 960px) {
-  .stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'tv' 'placard'; }
-  .crt { width: min(100cqw, max(300px, var(--screen-h) - var(--header-h) - 170px) * var(--ar)); }
-  .placard { padding-bottom: 0; }
-}
-@media (max-width: 640px) {
-  .panel__summary { font-size: 14px; }
+  .work__intro { container-type: inline-size; } /* 100cqw: the page's column */
+  .stage {
+    --card: min(86cqw, 400px);
+    --between: 12px;
+    --side: calc((100cqw + 2 * var(--gutter) - var(--card)) / 2); /* centres the one in front */
+    grid-template-columns: repeat(var(--n), var(--card)) calc(var(--side) - var(--between));
+    grid-template-areas: none;
+    align-items: stretch;
+    gap: 6px var(--between);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-left: var(--side);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .stage::-webkit-scrollbar { display: none; }
+  /* Room after the last poster, so it can snap too; Firefox won't scroll to an empty column. */
+  .stage::after { content: ''; grid-row: 2; grid-column: -2 / -1; height: 1px; }
+  .stage:focus-visible { outline-offset: -2px; }
+  .placard, .panels { display: contents; }
+  .stage__tv, .placard__credit { display: none; }
+
+  /* Swiping does the arrows' job; the ticks stay put above the posters. */
+  .pager { position: sticky; left: 0; grid-row: 1; grid-column: 1 / -1; justify-self: start; width: var(--card); grid-template-columns: minmax(0, 1fr); }
+  .pager__arrow, .pager__tick :is(span, small) { display: none; }
+  .pager__tick { min-height: 28px; }
+
+  .panel, .panel[hidden] {
+    position: relative;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    height: clamp(430px, calc(var(--screen-h) * 0.72), 620px);
+    padding: 12px 14px 0;
+    overflow: hidden;
+    background: var(--tint);
+    color: var(--ink);
+    cursor: pointer;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+  .panel__top { display: flex; justify-content: space-between; padding-bottom: 10px; border-bottom: 1.5px solid; }
+  /* Condensed capitals run about 0.49em each at the widest. */
+  .panel__title { padding: 12px 0 16px; font-size: min(calc((var(--card) - 28px) / var(--len) / 0.49), 74px); font-weight: 800; font-variation-settings: 'wdth' 62; line-height: 0.84; letter-spacing: -0.02em; text-transform: uppercase; }
+  .panel__line { display: block; white-space: nowrap; }
+  .panel__screen { display: block; position: relative; flex: 1; min-height: 0; margin: 0 -14px 0 26px; border: solid var(--ink); border-width: 2px 0 0 2px; overflow: hidden; background: var(--paper); }
+  /* The top row and the demo say it to the eye; the words stay for screen readers. */
+  .panel :is(.panel__count, .panel__spec), .panel__links a + a { display: none; }
+  .panel__summary, .panel__step { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .panel__links a:first-child {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--tint);
+    font-size: 30px;
+    transition: scale 0.3s var(--ease-out);
+  }
+  .panel__links a:first-child:focus-visible { outline-color: var(--ink); }
+  .panel[hidden] .panel__links a:first-child { scale: 0; }
+
+  /* A channel on its poster: always showing, plain, and never catching the finger. */
+  .panel__screen .crt__ch, .panel__screen .crt__ch[hidden] { display: block; }
+  .panel__screen .crt__dash { filter: none; }
+  .panel__screen .crt__dash .dash { text-shadow: none; }
+  .panel__screen .crt__live { filter: none; pointer-events: none; }
+  .crt__ch.is-growing { transform-origin: 0 0; transition: none; }
+  .crt__ch.is-growing .crt__live { animation: none; transform: none; }
+  .crt__ch.is-growing::after { content: none; }
 }

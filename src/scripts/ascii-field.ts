@@ -32,8 +32,6 @@ const SHAPES_RAMP = '@%#*+=-:.';
 // Heavy glyphs hug the bars, then thin out into empty space.
 const BARS_RAMP = '█▓▒#×+=:·        ';
 const BARS_HEAVY = 3;
-// 30 fps, with a little slack so a 60 Hz frame that lands a hair early still counts.
-const TOUCH_FRAME = 1000 / 30 - 4;
 
 const sdBox = (px: number, py: number, w: number, h: number) => {
   const qx = Math.abs(px) - w;
@@ -72,17 +70,24 @@ export class AsciiField {
   private touch = matchMedia('(hover: none)').matches;
   private clock = 0;
   private last = performance.now();
+  private drawn = 0;
   private lastY = scrollY;
   private energy = 0;
-  private drawn = 0;
   private pointer = { x: 0, y: 0, tx: 0, ty: 0, on: 0, target: 0 };
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private colors: { ink: string; faint: string; accent: string };
+  private colors = { ink: '', faint: '', accent: '' };
+  private glyphs: string[];
+  private dpr = 1;
+  // The cells this frame wants and the ones on the canvas (see `bars`), and the glyphs to copy.
+  private cells = new Uint8Array(0);
+  private shown = new Uint8Array(0);
+  private atlas?: HTMLCanvasElement;
+  private tileW = 0;
+  private tileH = 0;
 
   constructor(private canvas: HTMLCanvasElement, private scene: Scene) {
     this.ctx = canvas.getContext('2d')!;
-    const css = getComputedStyle(canvas);
-    this.colors = this.readColors();
+    this.glyphs = scene.mode === 'bars' ? [...BARS_RAMP.trimEnd()] : [...SHAPES_RAMP, '+', '·'];
     this.bind();
   }
 
@@ -106,10 +111,16 @@ export class AsciiField {
   private bind() {
     new ResizeObserver(() => this.resize()).observe(this.canvas);
 
-    new IntersectionObserver(([entry]) => {
-      this.visible = entry.isIntersecting;
-      if (this.visible) this.start();
-    }).observe(this.canvas);
+    // The fixed header is opaque, so a sliver of field left under it counts as gone. One pixel
+    // more, as merely touching the edge still counts as intersecting.
+    const header = document.querySelector<HTMLElement>('[data-header]')?.offsetHeight ?? 0;
+    new IntersectionObserver(
+      ([entry]) => {
+        this.visible = entry.isIntersecting;
+        if (this.visible) this.start();
+      },
+      { rootMargin: `-${header + 1}px 0px 0px` },
+    ).observe(this.canvas);
 
     // Listen on the section so the pointer still registers over text.
     const host = this.canvas.parentElement ?? this.canvas;
@@ -144,26 +155,29 @@ export class AsciiField {
     });
   }
 
-  resize() {
+  /** `force` re-measures at the same size, for when the font changes under it. */
+  resize(force = false) {
     // Phones get a 1x backing store: the glyphs are soft background texture, and
     // two full-section 2x/3x canvases are a big share of iOS Safari's memory budget.
     const dpr = matchMedia('(pointer: coarse)').matches ? 1 : Math.min(devicePixelRatio || 1, 2);
     const { width, height } = this.canvas.getBoundingClientRect();
     // Setting width/height reallocates the bitmap, so skip no-op resizes.
-    if (Math.round(width * dpr) === this.canvas.width && Math.round(height * dpr) === this.canvas.height) return;
+    if (!force && Math.round(width * dpr) === this.canvas.width && Math.round(height * dpr) === this.canvas.height) return;
     this.w = width;
     this.h = height;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
     const base = this.scene.fontSize ?? 14;
     const fs = width < 640 ? base - 2 : base;
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.dpr = dpr;
     this.ctx.font = `${fs}px "JetBrains Mono", ui-monospace, monospace`;
-    this.ctx.textBaseline = 'top';
     this.cw = this.ctx.measureText('M').width;
     this.ch = Math.round(fs * 1.25);
     this.cols = Math.ceil(width / this.cw);
     this.rows = Math.ceil(height / this.ch);
+    this.cells = new Uint8Array(this.cols * this.rows);
+    this.shown = new Uint8Array(this.cols * this.rows);
+    this.buildAtlas();
     this.draw();
   }
 
@@ -172,9 +186,10 @@ export class AsciiField {
     const loop = (now: number) => {
       this.raf = 0;
       if (!this.visible || document.hidden) return;
-      // Touch: every other frame at 60 Hz. A draw was about 80% of an emulated phone's main
-      // thread while scrolling (#35), and the glyphs step a cell at a time anyway.
-      if (!this.touch || now - this.drawn >= TOUCH_FRAME) {
+      // The field drifts a cell at a time, so 30 fps is plenty; a mouse stirring it gets 60. The
+      // slack lets a frame that lands a hair early still count.
+      const fps = !this.touch && this.pointer.on > 0.01 ? 60 : 30;
+      if (now - this.drawn >= 1000 / fps - 4) {
         this.drawn = now;
         this.draw();
       }
@@ -188,9 +203,12 @@ export class AsciiField {
     const now = performance.now();
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
+    // Eased by elapsed time, so it moves alike at 30, 60 and 120 frames a second. `rate` is the
+    // share covered in one 60 Hz frame.
+    const ease = (rate: number) => 1 - (1 - rate) ** (dt * 60);
     if (this.touch && !this.reduced) {
       const v = Math.abs(scrollY - this.lastY) / Math.max(dt, 0.001); // px/s
-      this.energy += (Math.min(v / 2500, 1) - this.energy) * 0.08;
+      this.energy += (Math.min(v / 2500, 1) - this.energy) * ease(0.08);
     }
     this.lastY = scrollY;
     this.clock += dt * (1 + 2.5 * this.energy);
@@ -198,26 +216,74 @@ export class AsciiField {
     const scroll = -this.canvas.getBoundingClientRect().top / innerHeight;
 
     const p = this.pointer;
-    p.x += (p.tx - p.x) * 0.12;
-    p.y += (p.ty - p.y) * 0.12;
-    p.on += (p.target - p.on) * 0.06;
+    p.x += (p.tx - p.x) * ease(0.12);
+    p.y += (p.ty - p.y) * ease(0.12);
+    p.on += (p.target - p.on) * ease(0.06);
 
-    const layers =
-      this.scene.mode === 'bars' ? this.bars(this.scene, t, scroll) : this.shapes(this.scene, t, scroll);
-
-    const { ctx, w, h, rows, ch } = this;
-    ctx.clearRect(0, 0, w, h);
-    if (!this.resolved) this.colors = this.readColors();
-    const colors = [this.colors.faint, this.colors.ink, this.colors.accent];
-    layers.forEach((lines, k) => {
-      ctx.fillStyle = colors[k];
-      for (let j = 0; j < rows; j++) ctx.fillText(lines[j], 0, j * ch);
-    });
+    if (this.scene.mode === 'bars') this.bars(this.scene, t, scroll);
+    else this.shapes(this.scene, t, scroll);
+    this.paint();
   }
 
-  // Returns [faint, ink, accent] rows.
+  // Every glyph in every colour, drawn once. Setting text is by far the slowest part of a frame
+  // (over 90% of it in Safari), so frames copy cells from here instead.
+  private buildAtlas() {
+    this.colors = this.readColors();
+    const { faint, ink, accent } = this.colors;
+    const atlas = (this.atlas ??= document.createElement('canvas'));
+    const tw = (this.tileW = Math.ceil(this.cw * this.dpr) + 1);
+    const th = (this.tileH = Math.round(this.ch * this.dpr));
+    atlas.width = tw * this.glyphs.length;
+    atlas.height = th * 3;
+    const ctx = atlas.getContext('2d')!;
+    ctx.font = this.ctx.font;
+    ctx.textBaseline = 'top';
+    [faint, ink, accent].forEach((color, layer) => {
+      ctx.fillStyle = color;
+      this.glyphs.forEach((g, k) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(k * tw, layer * th, tw, th);
+        ctx.clip();
+        // Blocks have to meet their neighbours edge to edge, and where a font puts them in the line
+        // differs by browser: the solid one is just the cell, the shades are fitted to it.
+        const shade = '▓▒░'.includes(g);
+        if (g === '█') ctx.fillRect(k * tw, layer * th, tw, th);
+        else {
+          ctx.setTransform(shade ? tw / this.cw : this.dpr, 0, 0, this.dpr, k * tw, layer * th);
+          ctx.fillText(g, 0, shade ? ctx.measureText(g).actualBoundingBoxAscent : 0);
+        }
+        ctx.restore();
+      });
+    });
+    this.shown.fill(0);
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  // Repaints only the cells whose glyph or colour changed since the last frame.
+  private paint() {
+    if (!this.resolved) this.buildAtlas();
+    const { ctx, cols, rows, cells, shown, tileW, tileH, atlas } = this;
+    const n = this.glyphs.length;
+    const step = this.cw * this.dpr;
+    for (let j = 0, c = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++, c++) {
+        const code = cells[c];
+        if (code === shown[c]) continue;
+        shown[c] = code;
+        // Whole device pixels, so neighbouring cells neither overlap nor leave a seam.
+        const x = Math.round(i * step);
+        const w = Math.round((i + 1) * step) - x;
+        const y = j * tileH;
+        ctx.clearRect(x, y, w, tileH);
+        if (code) ctx.drawImage(atlas!, ((code - 1) % n) * tileW, Math.floor((code - 1) / n) * tileH, w, tileH, x, y, w, tileH);
+      }
+    }
+  }
+
+  // Both scenes fill `cells`: 0 for an empty one, else 1 + layer (faint, ink, accent) * glyphs + glyph.
   private bars(sc: BarsScene, t: number, scroll: number) {
-    const { cols, rows, cw, ch, w, h } = this;
+    const { cols, rows, cw, ch, w, h, cells } = this;
     const p = this.pointer;
     const s = Math.min(w, h) / 2;
     const g = sc.spacing;
@@ -248,22 +314,16 @@ export class AsciiField {
 
     // Bars breathe between crisp and melted; scrolling melts them further.
     const k = 0.04 + 0.1 * (0.5 + 0.5 * Math.sin(t * 0.35)) + Math.min(Math.max(scroll, 0), 1) * 0.2 + this.energy * 0.25;
-    const ramp = BARS_RAMP;
-    const rl = ramp.length;
+    const rl = BARS_RAMP.length;
+    const lit = this.glyphs.length; // the ramp's glyphs come first, then its blanks
     const pr = 0.22 * p.on;
 
-    const faint: string[] = [];
-    const ink: string[] = [];
-    const accent: string[] = [];
-    for (let j = 0; j < rows; j++) {
-      let fRow = '';
-      let iRow = '';
-      let aRow = '';
+    for (let j = 0, c = 0; j < rows; j++) {
       const v = ((j + 0.5) * ch - h / 2) / s;
-      for (let i = 0; i < cols; i++) {
+      const rc = Math.round(v / g);
+      for (let i = 0; i < cols; i++, c++) {
         const u = ((i + 0.5) * cw - w / 2) / s;
         let d = 1e9;
-        const rc = Math.round(v / g);
         for (let by = rc - 1; by <= rc + 1; by++) {
           const row = lattice[by + ny];
           if (!row) continue;
@@ -277,28 +337,17 @@ export class AsciiField {
           }
         }
         const idx = d < 0 ? 0 : Math.floor((1 - Math.exp(-sc.falloff * d)) * rl);
-        const glyph = ramp[Math.min(idx, rl - 1)];
-        let f = ' ';
-        let n = ' ';
-        let a = ' ';
-        if (glyph !== ' ') {
-          if (pr > 0.01 && (u - p.x) ** 2 + (v - p.y) ** 2 < pr * pr) a = glyph;
-          else if (idx < BARS_HEAVY) n = glyph;
-          else f = glyph;
+        if (idx >= lit) cells[c] = 0;
+        else {
+          const near = pr > 0.01 && (u - p.x) ** 2 + (v - p.y) ** 2 < pr * pr;
+          cells[c] = 1 + (near ? 2 : idx < BARS_HEAVY ? 1 : 0) * lit + idx;
         }
-        fRow += f;
-        iRow += n;
-        aRow += a;
       }
-      faint.push(fRow);
-      ink.push(iRow);
-      accent.push(aRow);
     }
-    return [faint, ink, accent];
   }
 
   private shapes(sc: ShapesScene, t: number, scroll: number) {
-    const { cols, rows, cw, ch, w, h } = this;
+    const { cols, rows, cw, ch, w, h, cells } = this;
     const p = this.pointer;
     const s = Math.min(w, h) / 2;
     const lift = sc.lift ?? 0.9;
@@ -314,19 +363,13 @@ export class AsciiField {
       };
     });
 
-    const ramp = SHAPES_RAMP;
-    const rl = ramp.length;
+    const rl = SHAPES_RAMP.length;
+    const n = this.glyphs.length; // the ramp, then '+' and '·' for the ground
     const pr = 0.2 * p.on;
-    const faint: string[] = [];
-    const ink: string[] = [];
-    const accent: string[] = [];
 
-    for (let j = 0; j < rows; j++) {
-      let fRow = '';
-      let iRow = '';
-      let aRow = '';
+    for (let j = 0, c = 0; j < rows; j++) {
       const v = ((j + 0.5) * ch - h / 2) / s;
-      for (let i = 0; i < cols; i++) {
+      for (let i = 0; i < cols; i++, c++) {
         const u = ((i + 0.5) * cw - w / 2) / s;
         let d = 1e9;
         for (const b of shapes) {
@@ -334,28 +377,14 @@ export class AsciiField {
           const dy = v - b.y;
           d = smin(d, sdBox(dx * b.c + dy * b.s, -dx * b.s + dy * b.c, b.w, b.h), 0.08);
         }
-        const dm = Math.hypot(u - p.x, v - p.y);
+        const dm = Math.sqrt((u - p.x) ** 2 + (v - p.y) ** 2);
         if (p.on > 0.01) d = smin(d, dm - pr, 0.35 * p.on);
 
-        let f = ' ';
-        let k = ' ';
-        let a = ' ';
-        if (d < 0) {
-          const g = ramp[Math.floor(fract(-d * 7 - t * 0.35) * rl)] ?? ' ';
-          if (dm < pr + 0.06) a = g;
-          else k = g;
-        } else if (i % 4 === 0 && j % 2 === 0) {
-          f = d < 0.12 ? '+' : '·';
-        }
-        fRow += f;
-        iRow += k;
-        aRow += a;
+        if (d < 0) cells[c] = 1 + (dm < pr + 0.06 ? 2 : 1) * n + Math.min(Math.floor(fract(-d * 7 - t * 0.35) * rl), rl - 1);
+        else if (i % 4 === 0 && j % 2 === 0) cells[c] = 1 + rl + (d < 0.12 ? 0 : 1);
+        else cells[c] = 0;
       }
-      faint.push(fRow);
-      ink.push(iRow);
-      accent.push(aRow);
     }
-    return [faint, ink, accent];
   }
 }
 
@@ -373,11 +402,18 @@ const SCENES: Record<string, Scene> = {
 };
 
 export async function mountAsciiFields() {
-  await Promise.all([
+  const fonts = Promise.all([
     document.fonts.load('14px "JetBrains Mono"'),
     document.fonts.load('14px "JetBrains Mono"', '█▓▒░'),
-  ]).catch(() => {});
-  document.querySelectorAll<HTMLCanvasElement>('canvas[data-ascii]').forEach((canvas) => {
-    new AsciiField(canvas, SCENES[canvas.dataset.ascii ?? ''] ?? SCENES.hero);
-  });
+  ]).then(
+    () => true,
+    () => false,
+  );
+  // On a slow connection the fields start in the system's mono rather than leave the hero empty,
+  // and are set again when the font lands (the atlas keeps the glyphs it was made with).
+  const ready = await Promise.race([fonts, new Promise<false>((r) => setTimeout(() => r(false), 800))]);
+  const fields = [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-ascii]')].map(
+    (canvas) => new AsciiField(canvas, SCENES[canvas.dataset.ascii ?? ''] ?? SCENES.hero),
+  );
+  if (!ready && (await fonts)) fields.forEach((f) => f.resize(true));
 }

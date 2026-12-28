@@ -133,7 +133,7 @@ test('touch, scroll anchoring: the scroll position is left alone through a hide 
 test('touch: no section sizes itself from the live viewport height', async () => {
   const sizes = (page) =>
     page.evaluate(() =>
-      Object.fromEntries(['.hero', '.hero__name', '.crt', '.contact'].map((s) => [s, Math.round(document.querySelector(s).getBoundingClientRect().height)])),
+      Object.fromEntries(['.hero', '.hero__name', '.panel', '.contact'].map((s) => [s, Math.round(document.querySelector(s).getBoundingClientRect().height)])),
     );
   for (const path of ['/en/', '/es/']) {
     const page = await open(phone, { path });

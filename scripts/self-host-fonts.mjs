@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const FAMILIES =
-  'family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500&family=Xanh+Mono&display=swap';
+  'family=Archivo:wdth,wght@62..125,300..800&family=JetBrains+Mono:wght@400;500&family=IBM+Plex+Mono&display=swap';
 const CSS_URL = `https://fonts.googleapis.com/css2?${FAMILIES}`;
 // Google tailors the CSS to the browser; a current desktop Chrome gets woff2 split by unicode-range.
 const UA =
