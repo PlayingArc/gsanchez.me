@@ -47,6 +47,8 @@ export function mountApps() {
     at: -1, // the step on show
     used: false, // someone has clicked into the app: the story leaves it alone until its next step
     lost: false, // they left it somewhere the story can't lead on from, like a workout or an open form
+    frame: null as HTMLIFrameElement | null, // the copy of the app on show
+    spare: null as HTMLIFrameElement | null, // a fresh one getting ready behind it, when it's lost
     now: NaN, // how far the story has got, in steps, following the scroll
   }));
 
@@ -62,8 +64,8 @@ export function mountApps() {
   });
 
   // The status bar takes the colour at the top of the app: what's drawn there, back to front.
-  const tintBar = ({ chan, glass }: (typeof apps)[number]) => {
-    const doc = chan.querySelector('iframe')?.contentDocument;
+  const tintBar = ({ frame, glass }: (typeof apps)[number]) => {
+    const doc = frame?.contentDocument;
     if (!doc?.body || strip.matches) return;
     let rgb = [255, 255, 255];
     for (const el of doc.elementsFromPoint(SCREEN_W / 2, 1).reverse()) {
@@ -76,24 +78,29 @@ export function mountApps() {
     glass.classList.toggle('is-dark', rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 128);
   };
 
-  const play = (app: (typeof apps)[number]) => {
-    const { card, chan, href } = app;
-    if (chan.querySelector('iframe')) return;
+  const load = (app: (typeof apps)[number], ready: (f: HTMLIFrameElement) => void) => {
     const f = document.createElement('iframe');
     f.className = 'crt__live';
-    // As on the TV: out of the Tab order until a mouse is over it. Keyboards and screen readers have the link.
+    // As on the TV: out of the Tab order until it's in use. Keyboards and screen readers have the link.
     f.tabIndex = -1;
     f.inert = !isTouch();
-    f.title = card.querySelector('.panel__title')!.textContent!.trim();
-    f.src = import.meta.env.DEV ? `${href}index.html` : href; // astro dev doesn't serve a folder's index.html
+    f.title = app.card.querySelector('.panel__title')!.textContent!.trim();
+    f.src = import.meta.env.DEV ? `${app.href}index.html` : app.href; // astro dev doesn't serve a folder's index.html
     f.addEventListener('load', () => {
       if (f.contentDocument) onSet(f.contentDocument, true, css());
       hush(app, f);
-      chan.classList.add('is-live');
+      f.contentDocument?.addEventListener('click', () => f === app.frame && app.used && ahead(app));
+      ready(f);
+    });
+    app.chan.append(f);
+    return f;
+  };
+  const play = (app: (typeof apps)[number]) => {
+    app.frame ??= load(app, () => {
+      app.chan.classList.add('is-live');
       tintBar(app);
       visit(app);
     });
-    chan.append(f);
   };
 
   // Until someone clicks it, the app can't take the focus or scroll to its own things: from in there the
@@ -104,7 +111,12 @@ export function mountApps() {
     for (const name of ['focus', 'scrollIntoView'] as const) {
       const own = proto[name];
       proto[name] = function (this: HTMLElement, arg?: any) {
-        if (app.used) own.call(this, arg);
+        if (!app.used || f !== app.frame) return;
+        // Even then, only inside the app: the page stays where it is.
+        if (name === 'focus') return own.call(this, { ...arg, preventScroll: true });
+        const y = scrollY;
+        own.call(this, arg);
+        if (scrollY !== y) scrollTo({ top: y, behavior: 'instant' });
       };
     }
   };
@@ -117,39 +129,60 @@ export function mountApps() {
     return !!b?.width && !doc.querySelector('[aria-label="Close"]') && tab!.contains(doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
   };
   const freeze = (app: (typeof apps)[number]) => {
-    const f = app.chan.querySelector('iframe');
+    const f = app.frame;
     if (!f || f.inert) return;
     app.lost = !f.contentDocument || !onTabs(f.contentDocument);
     app.phone.classList.remove('is-in-use');
     f.blur();
     thaw(f, false);
+    if (app.lost && scrolly.matches) prepare(app);
   };
+
+  // A lost app isn't started over in view, which would flash: a fresh copy loads out of sight, goes to the
+  // story's screen, and fades in over the old one.
+  const prepare = (app: (typeof apps)[number]) => {
+    if (app.spare) return;
+    app.spare = load(app, () => visit(app));
+    app.spare.classList.add('is-spare');
+  };
+  const swap = (app: (typeof apps)[number]) => {
+    const { frame: old, spare } = app;
+    if (!spare) return;
+    app.frame = spare;
+    app.spare = null;
+    app.lost = false;
+    spare.classList.remove('is-spare');
+    setTimeout(() => old?.remove(), 400); // once it's covered
+  };
+
+  // Gone into something the story can't lead on from: have a fresh copy ready by the time they scroll on.
+  const ahead = (app: (typeof apps)[number]) =>
+    setTimeout(() => {
+      const doc = app.frame?.contentDocument;
+      if (app.used && scrolly.matches && doc && !app.frame!.inert && !onTabs(doc)) prepare(app);
+    }, 600);
 
   // Takes the app to the screen its story is on.
   const visit = (app: (typeof apps)[number]) => {
-    const { chan, href } = app;
-    const doc = chan.querySelector('iframe')?.contentDocument;
-    if (!scrolly.matches || app.used || app.at < 0 || !doc || !chan.classList.contains('is-live')) return;
-    if (app.lost) {
-      // Start it over; it comes back here once it has loaded.
-      app.lost = false;
-      chan.classList.remove('is-live');
-      chan.querySelector('iframe')!.contentWindow!.location.replace(href);
-      return;
-    }
+    if (!scrolly.matches || app.used || app.at < 0 || !app.chan.classList.contains('is-live')) return;
+    if (app.lost) prepare(app);
+    const f = app.lost ? app.spare! : app.frame!;
     const step = app.at;
-    const to = TOUR[href]?.[step];
+    const to = TOUR[app.href]?.[step];
+    const doc = () => f.contentDocument;
     if (!to) return;
-    const sheet = doc.querySelector('[aria-label="Close"]');
+    const sheet = doc()?.querySelector('[aria-label="Close"]');
     if (sheet) press(sheet);
     // An app that has only just loaded may not have drawn its tabs yet.
     const go = (tries: number) => {
-      if (app.used || app.at !== step) return;
-      const el = doc.querySelector(`[data-testid="${to}"]`) ?? [...doc.querySelectorAll('[role="tab"]')].find((e) => e.textContent?.trim() === to);
-      if (!el) return void (tries && setTimeout(go, 250, tries - 1));
+      if (app.used || app.at !== step || !f.isConnected) return;
+      const el = doc()?.querySelector(`[data-testid="${to}"]`) ?? [...(doc()?.querySelectorAll('[role="tab"]') ?? [])].find((e) => e.textContent?.trim() === to);
+      if (!el) return void (tries && setTimeout(go, 100, tries - 1));
       press(el);
+      // Shown once it has drawn that screen.
+      if (f === app.spare) setTimeout(() => f === app.spare && !app.used && swap(app), 200);
     };
-    setTimeout(go, sheet ? 350 : 0, 40);
+    setTimeout(go, sheet ? 350 : 0, 100);
   };
 
   // The story: the phone rises over the app's name and moves beside the text. It always faces you: it's
@@ -236,8 +269,8 @@ export function mountApps() {
   setInterval(() => apps.forEach((a) => seen.has(a.card) && !document.hidden && tintBar(a)), 250);
 
   strip.addEventListener('change', () =>
-    apps.forEach(({ chan }) => {
-      const doc = chan.querySelector('iframe')?.contentDocument;
+    apps.forEach(({ frame }) => {
+      const doc = frame?.contentDocument;
       if (doc?.head) onSet(doc, true, css());
     }),
   );
@@ -251,9 +284,10 @@ export function mountApps() {
     // app too. It's frozen again when the mouse leaves.
     const { phone, steps } = app;
     phone.addEventListener('click', (e) => {
-      const f = chan.querySelector('iframe');
+      const f = app.frame;
       if (strip.matches || isTouch() || !f?.contentDocument || !f.inert) return;
       app.used = true;
+      phone.classList.add('was-used'); // the hint has done its job
       phone.classList.add('is-in-use');
       thaw(f, true);
       const r = f.getBoundingClientRect();
@@ -262,6 +296,7 @@ export function mountApps() {
       const el = f.contentDocument.elementFromPoint(x, y);
       if (!el) return;
       press(el, x, y);
+      ahead(app);
       f.focus({ preventScroll: true });
       if (el.matches('input, textarea')) (el as HTMLElement).focus({ preventScroll: true });
     });

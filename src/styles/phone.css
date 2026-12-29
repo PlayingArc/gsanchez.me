@@ -51,7 +51,8 @@
   .phone__glass { position: absolute; inset: calc(14 * var(--u)); overflow: hidden; border-radius: calc(55 * var(--u)); background: var(--strip, #fff); }
   /* The app starts under the status bar, whose colour follows it (phone-apps.ts). */
   .phone .crt__ch { top: calc(54 * var(--u)); }
-  .phone .crt__live { filter: none; }
+  .phone .crt__live { filter: none; transition: opacity 0.3s; }
+  .phone .crt__live.is-spare { opacity: 0; }
   .phone__bar { position: absolute; inset: 0 0 auto; height: calc(54 * var(--u)); color: #0b0c0b; pointer-events: none; }
   .phone__glass.is-dark .phone__bar { color: #fff; }
   .phone__bar b { position: absolute; left: calc(50 * var(--u)); top: calc(20 * var(--u)); font: 600 calc(17 * var(--u)) / 1.25 system-ui, sans-serif; }
@@ -89,12 +90,12 @@
     padding: 8px 14px; border-radius: 99px; background: rgb(11 12 11 / 0.86); color: #fff; font-size: 12px; white-space: nowrap;
     opacity: 0; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease-out);
   }
-  .phone:hover:not(.is-in-use) .phone__hint { opacity: 1; translate: -50% 0; }
+  .phone:hover:not(.was-used) .phone__hint { opacity: 1; translate: -50% 0; }
 
   .is-scrolly.apps__stage { display: block; margin-inline: calc(-1 * var(--gutter)); }
   .is-scrolly .app { display: block; height: calc(var(--screen-h) * 4.4); }
   .is-scrolly .app__pin {
-    display: block; position: sticky; top: var(--header-h); height: calc(var(--screen-h) - var(--header-h)); overflow: clip;
+    display: block; position: sticky; top: var(--header-h); height: calc(var(--screen-h) - var(--header-h)); overflow-x: clip; /* not downwards: the phone's shadow falls past its edge */
     background: color-mix(in srgb, var(--tint) calc(var(--wash, 1) * 100%), var(--paper));
   }
   .is-scrolly .app__word {

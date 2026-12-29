@@ -18,8 +18,11 @@
 
 /* ------------------------------------------------------------------ the channel's label */
 .placard { grid-area: placard; display: flex; flex-direction: column; gap: 34px; min-width: 0; padding-bottom: 4%; }
-.panel[hidden] { display: none; }
+/* The channels' labels share one cell, as tall as the longest, so flipping through them moves nothing. */
+.panels { display: grid; }
 .panel { display: grid; gap: 18px; }
+.panels > .panel { grid-area: 1 / 1; align-content: start; }
+.panel[hidden] { visibility: hidden; }
 /* Only a phone's poster (below) has these. */
 .panel__top, .panel__screen { display: none; }
 .panel__line { display: inline-block; white-space: pre; }
@@ -67,7 +70,7 @@
 
 /* ------------------------------------------------------------------ the set */
 /* As big as the column allows, but never taller than the viewport. */
-.stage__tv { grid-area: tv; container-type: inline-size; display: flex; justify-content: center; }
+.stage__tv { grid-area: tv; align-self: start; container-type: inline-size; display: flex; justify-content: center; }
 .crt {
   --ar: calc(1200 / 1282);
   position: relative;
@@ -362,9 +365,10 @@
   .pager__arrow, .pager__tick :is(span, small) { display: none; }
   .pager__tick { min-height: 28px; }
 
+  .panels > .panel, .stage > .panel { grid-area: 2 / auto; }
   .panel, .panel[hidden] {
     position: relative;
-    grid-row: 2;
+    visibility: visible;
     display: flex;
     flex-direction: column;
     gap: 0;

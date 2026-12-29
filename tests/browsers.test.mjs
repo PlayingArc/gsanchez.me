@@ -108,11 +108,14 @@ describe('engines', { concurrency: true }, () => {
         await toTv(page);
         await page.$eval('.pager', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         const y = await page.evaluate(() => scrollY);
+        const places = () => page.$$eval('.crt, .pager', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.top, r.width]; }));
+        const still = await places();
         for (const i of [2, 1, 3, 2]) {
           await page.click(`.pager__tick[data-crt-go="${i}"]`);
           await page.waitForSelector(`[data-panel="${i}"]:not([hidden])`);
           await page.waitForTimeout(100);
           assert.equal(await page.evaluate(() => scrollY), y, `channel ${i + 1}`);
+          assert.deepEqual(await places(), still, `channel ${i + 1}: the TV and the pager stay put`);
         }
         await page.hover('.pager__tick[data-crt-go="1"]');
         const shown = await page.$$eval('.pager__tick small', (els) => els.flatMap((e, i) => (getComputedStyle(e).opacity === '0' ? [] : [i])));
@@ -219,7 +222,7 @@ describe('engines', { concurrency: true }, () => {
         // What is really on show in the app, not just somewhere under it.
         const showing = (page, href, words) =>
           page.waitForFunction(([href, words]) => {
-            const f = document.querySelector(`[data-app="${href}"] .is-live iframe`);
+            const f = document.querySelector(`[data-app="${href}"] .is-live iframe:not(.is-spare)`);
             const doc = f?.contentDocument;
             const el = doc && [...doc.querySelectorAll('h1, [role="heading"], div, span')].filter((e) => e.textContent.trim() === words && !e.children.length).find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width);
             if (!el) return false;
@@ -236,7 +239,7 @@ describe('engines', { concurrency: true }, () => {
           const phone = page.locator(`[data-app="${href}"] .phone`);
           await page.waitForTimeout(900); // it settles
           await phone.click({ position: { x: 90, y: 6 } }); // thaws it, by its edge so nothing in the app is pressed
-          await target(phone.frameLocator('iframe'));
+          await target(phone.frameLocator('iframe:not(.is-spare)'));
         };
         // Left in the middle of a workout.
         await toStep(page, 0, 1);
@@ -245,8 +248,20 @@ describe('engines', { concurrency: true }, () => {
           await app.getByRole('button', { name: /^(start|do it today)/i }).first().click();
           await app.getByText('Warm up', { exact: true }).last().waitFor();
         });
+        // On the way the phone never goes blank: some screen of the app is always drawn.
+        await page.evaluate(() => {
+          window.blank = 0;
+          const chan = document.querySelector('[data-app="/demos/powdr/"] [data-app-screen]');
+          const look = () => {
+            const drawn = [...chan.querySelectorAll('iframe:not(.is-spare)')].some((f) => f.contentDocument?.querySelector('#root')?.innerText.length > 20);
+            if (!drawn || !chan.classList.contains('is-live')) window.blank++;
+            requestAnimationFrame(look);
+          };
+          look();
+        });
         await toStep(page, 0, 3);
         await showing(page, '/demos/powdr/', 'Your plan');
+        assert.equal(await page.evaluate(() => window.blank), 0);
         // Left with a purchase half typed, which would ask before closing.
         await toStep(page, 1, 2);
         await page.locator('[data-app="/demos/budget-app/"] .is-live').waitFor();
