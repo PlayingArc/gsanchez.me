@@ -20,7 +20,8 @@ Done when: you have the list of rows (and files) this change touches.
 - Role: `profile.role` (kept in English in both locales).
 - About: `about`, `pitch`, `statement`, `now`.
 - Experience: `experience.jobs` (start, end, role, company, summary, tags). Internal work is described here only, never linked or given a channel.
-- Shown work: `work.projects`. `kind` is `Case study` / `Caso de estudio`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`, which plays on the screen; its Step inside and index row go back to `#top` instead); "n live demos" counts the others (`demoCount`).
+- Phone apps: `apps.projects` (iOS and Android apps; `href` plays live in the iPhone, `web` links a web version, `shot` is its picture until it loads, `tint` its poster colour). They aren't channels.
+- Shown work on the web: `work.projects`. `kind` is `Case study` / `Caso de estudio`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`, which plays on the screen; its Step inside and index row go back to `#top` instead); "n live demos" counts the others (`demoCount`).
 
 Done when: `git diff src/data/site.ts` shows the same change in `en` and `es`.
 
@@ -32,12 +33,13 @@ Walk every row the change touches. Each row lists what to edit; the derived ones
 |---|---|---|---|
 | TV screen | `Preview` type in `src/data/site.ts`, plus a renderer in the `RENDER` map in `src/scripts/dashboards.ts` | add or drop the key and its renderer; rename its labels | — |
 | Poster (phones) | `POSTER` in `src/data/site.ts`: the project's colour, by `Preview` key, with ink set on it; the title breaks after its first word | add, rename or drop its colour, taken from the work itself; look at it at 390px wide in both locales | — |
+| Phone apps | `src/components/Apps.astro`, derived from `apps.projects`; pictures in `public/apps/` from `scripts/og-images.mjs` | add its picture; look at it at 1440px and 390px in both locales | — |
 | Channel keys | `CRT.keys` in `src/scripts/crt-set.ts` has 4 keys; `Work.astro` only gives keys to the first 4 channels | check the new channel is still reachable (tuner, +/−) | — |
 | Index table, hero count, Work count | derived from `work.projects` in `src/components/Work.astro` and `heroIndex()` / `demoCount()` in `src/data/site.ts` (the site's own channel isn't counted as a demo) | check only | — |
 | Twin | `src/components/Twin.astro`, the static copy of the whole page that gsanchez.me's channel plays; its copy comes from `site.ts`, its CSS is a compact copy of `global.css` | keep the site's channel last | layout or markup change to the header, hero, About, Experience, Work index or Contact: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free and light |
 | Experience count, JSON-LD job title | derived from `experience.jobs` (`Hero.astro`, `OnePage.astro` uses `jobs[0].role`) | — | check only |
 | Page title | `OnePage.astro` uses `profile.role` | — | role change: check only |
-| Demos (all built from their own repos) | `public/demos/powdr/` (`npm run sync:powdr`), `public/demos/budget/` (`npm run sync:budget`), `public/demos/tarimas/` (`npm run sync:tarimas`), `public/{en,es}/demos/money-on-rails/` (`npm run sync:money`) | rebuild with the sync script; never hand-edit. What the Powdr and Budget demos swap in lives in `scripts/demos/` | — |
+| Demos (all built from their own repos) | `public/demos/powdr/` (`npm run sync:powdr`), `public/demos/budget-app/` and `public/demos/budget/` (`npm run sync:budget`), `public/demos/tarimas/` (`npm run sync:tarimas`), `public/{en,es}/demos/money-on-rails/` (`npm run sync:money`) | rebuild with the sync script; never hand-edit. What the Powdr and Budget demos swap in lives in `scripts/demos/` | — |
 | Sitemap | `bilingual` / `single` lists in `src/pages/sitemap.xml.ts` | add, rename or drop its paths | — |
 | Share images | `public/og/<name>-<locale>.png`, referenced from the demo's `Base` `image` and redirect page; shots listed in `scripts/og-images.mjs` | add the `shoot(...)` line and regenerate | hero copy change: regenerate `home-*` |
 | Intro card | `src/data/demo-intros.ts`, only if it exists (it lands with PR #65, `feat/demo-chrome`) | add, rename or drop the `DemoId` and its intro in both locales; `title` matches site.ts | update `what`/`why` if the pitch changed |
@@ -49,7 +51,7 @@ Done when: every row of the change is edited or checked, and `rg -i '<old name o
 
 ## 4. Regenerate the résumé
 
-`resume/resume.html` follows site.ts's English copy: it may be terser, never contradicting it. Selected Projects lists every project on the site, **including the site itself** (gsanchez.me, the last of `work.projects`, linking the public mirror); never drop an entry to make the page fit. If `npm run resume` reports overflow, tighten wording or spacing instead. It is public (the repo is mirrored): no phone number, and the only email is `hello@gsanchez.me`.
+`resume/resume.html` follows site.ts's English copy: it may be terser, never contradicting it. Selected Projects lists every project on the site, phone apps and **the site itself** included (gsanchez.me, the last of `work.projects`, linking the public mirror); never drop an entry to make the page fit. If `npm run resume` reports overflow, tighten wording or spacing instead. It is public (the repo is mirrored): no phone number, and the only email is `hello@gsanchez.me`.
 
 ```
 npm run resume    # prints to public/gerardo-sanchez-resume.pdf; CHROME=... to override Playwright's Chromium

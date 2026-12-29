@@ -12,8 +12,6 @@ export const DASH_H = 480;
 type Locale = 'en' | 'es';
 
 const n = (v: number, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
-const mix = (a: number[], b: number[], k: number) =>
-  `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * Math.min(Math.max(k, 0), 1))).join(' ')})`;
 const svg = (w: number, h: number, body: string, cls = '') =>
   `<svg class="${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
 
@@ -328,35 +326,6 @@ function tarimas() {
   </div>`;
 }
 
-// ------------------------------------------------------------------ Powdr and Budget
-// Stand-ins until the live demo loads on the screen, or without JavaScript. Both apps are English-only.
-
-function powdr() {
-  const row = (name: string, set: string, sets: number) =>
-    `<li><span><b>${name}</b><small>${set}</small></span><i>${'<u></u>'.repeat(sets)}</i></li>`;
-  return `<div class="dash pow"><section class="pow-phone">
-    <header><small>Today</small><h3>Chest first today,<br>while you’re fresh.</h3></header>
-    <h4>Upper body<small>65 min</small></h4>
-    <span class="pow-go">Start workout</span>
-    <ul>${row('One-arm incline push-up', '12 reps, a new step up', 4)}${row('Dip', '+15 kg × 7', 4)}${row('Bodyweight row', '12 reps', 3)}${row('Cable lateral raise', '10 kg × 15', 2)}</ul>
-  </section></div>`;
-}
-
-function budget() {
-  const row = (name: string, assigned: string, left: string, share: number) =>
-    `<li><span>${name}<i><u style="width:${share}%"></u></i></span><b>${assigned}</b><em>${left}</em></li>`;
-  return `<div class="dash bud">
-    <aside><b translate="no">Money on Rails</b><small>Budget</small>${['Budget', 'Transactions', 'Accounts', 'Reports', 'Settings'].map((l, i) => `<span class="${i ? '' : 'is-on'}">${l}</span>`).join('')}</aside>
-    <main>
-      <h3>Budget</h3><p>Give every bit of your money a job.</p>
-      <section class="bud-rta"><small>Ready to assign</small><b>$41,942.00</b></section>
-      <section><h4><span>Category</span><span>Assigned</span><span>Available</span></h4>
-        <ul>${row('Rent', '$14,500.00', '$0.00', 100)}${row('Electricity', '$700.00', '$192.50', 78)}${row('Groceries', '$6,500.00', '$1,204.00', 81)}${row('Eating out', '$2,400.00', '$655.50', 72)}${row('Transport', '$1,600.00', '$203.00', 87)}${row('Emergency fund', '$3,000.00', '$30,000.00', 50)}</ul>
-      </section>
-    </main>
-  </div>`;
-}
-
 // ------------------------------------------------------------------ This site
 // Only shows until the twin of the page (src/pages/<locale>/twin.astro) loads on the screen, or without
 // JavaScript: the green hero, its name in plain type. Kept tiny; it ships in the page.
@@ -366,8 +335,6 @@ function twin(locale: Locale) {
 }
 
 const RENDER: Record<Preview, (locale: Locale) => string> = {
-  powdr,
-  budget,
   money,
   tarimas,
   twin,

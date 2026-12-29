@@ -33,7 +33,7 @@ export type Experience = {
 
 // What a TV's screen shows; each one is drawn in src/scripts/dashboards.ts.
 // 'twin' is this site's own channel: a static twin of the page (src/pages/<locale>/twin.astro).
-export type Preview = 'powdr' | 'budget' | 'money' | 'tarimas' | 'twin';
+export type Preview = 'money' | 'tarimas' | 'twin';
 
 export type Project = {
   slug: string;
@@ -47,10 +47,16 @@ export type Project = {
   preview: Preview;
 };
 
+// A phone app: it plays in an iPhone on wide screens and on a poster on phones (Apps.astro).
+export type App = Omit<Project, 'preview' | 'repo'> & {
+  platforms: string;
+  web?: string; // the same app's web version, if it has one
+  shot: string; // a picture of its first screen, until the live one loads (npm run og:images)
+  tint: string; // its poster's colour
+};
+
 // Each project's poster colour on phones (Work.astro), taken from the work itself. Ink is set on it.
 export const POSTER: Record<Preview, string> = {
-  powdr: '#ff8f66',
-  budget: '#8fd6b4',
   money: '#c9b8ff',
   tarimas: '#ffc93c',
   twin: '#4de74c',
@@ -61,7 +67,7 @@ type Copy = {
   langName: string; // this language, in itself
   switchLabel: string; // short label for the switcher that leads here
   skip: string;
-  nav: { about: string; experience: string; work: string; contact: string };
+  nav: { about: string; experience: string; work: string; apps: string; contact: string };
   header: { status: string; cta: string };
   location: string;
   pitch: string;
@@ -71,13 +77,14 @@ type Copy = {
   hero: {
     portfolio: string;
     onThisPage: string;
-    notes: { about: string; experience: (roles: number, since: string) => string; work: (n: number) => string; contact: string };
+    notes: { about: string; experience: (roles: number, since: string) => string; work: (n: number) => string; apps: (n: number) => string; contact: string };
     basedIn: string;
     local: string;
     scroll: string;
   };
   experience: { resume: string; tools: string; jobs: Experience[] };
   work: {
+    title: string;
     liveDemos: string;
     stepInside: string;
     // The TV, its channel details and the pager that flips channels.
@@ -100,6 +107,15 @@ type Copy = {
     stackLabel: string;
     projects: Project[];
   };
+  apps: {
+    title: string;
+    platforms: string;
+    signal: string;
+    try: string;
+    open: string;
+    web: string;
+    projects: App[];
+  };
   // The static twin of the page that this site's channel plays (src/pages/<locale>/twin.astro).
   // `here` is the note the hero shows when you step inside that channel: you're already in.
   twin: { title: string; note: string; here: (ch: string) => string };
@@ -112,7 +128,7 @@ const copy: Record<Locale, Copy> = {
     langName: 'English',
     switchLabel: 'EN',
     skip: 'Skip to content',
-    nav: { about: 'About', experience: 'Experience', work: 'Work', contact: 'Contact' },
+    nav: { about: 'About', experience: 'Experience', work: 'Web', apps: 'Mobile', contact: 'Contact' },
     header: { status: '(Open to new roles)', cta: 'Get in touch →' },
     location: 'Mexico City',
     pitch:
@@ -134,7 +150,8 @@ const copy: Record<Locale, Copy> = {
       notes: {
         about: 'Who I am, what I work with',
         experience: (roles, since) => `${roles} roles, ${since}–now`,
-        work: (n) => `${n} live demos`, // demoCount(): matches the Work header's count
+        work: (n) => `${n} live demos`, // demoCount(): matches the section's own count
+        apps: (n) => `${n} iOS and Android apps`,
         contact: 'Email, GitHub, LinkedIn',
       },
       basedIn: 'Based in',
@@ -186,6 +203,7 @@ const copy: Record<Locale, Copy> = {
       ],
     },
     work: {
+      title: 'Websites & web apps',
       liveDemos: 'live demos',
       stepInside: 'Step inside →',
       set: {
@@ -204,33 +222,11 @@ const copy: Record<Locale, Copy> = {
       index: 'Index',
       cols: { no: 'No.', project: 'Project', type: 'Type', stack: 'Stack', year: 'Year', link: 'Link' },
       stackLabel: 'Stack',
-      // The TV's channels: four apps, my own first, and last this site, whose channel plays a static twin of the page (never the page itself; stepping inside
+      // The TV's channels: the web apps, my own first, and last this site, whose channel plays a static twin of the page (never the page itself; stepping inside
       // it just takes you back to the top). `href` is where
       // the channel takes you (a same-site href also plays live on the screen); `preview`
       // picks its static screen in src/scripts/dashboards.ts.
       projects: [
-        {
-          slug: 'powdr',
-          title: 'Powdr',
-          kind: 'Case study',
-          year: '2026',
-          summary:
-            "I've logged my workouts for three years and trained for more than eight. I always wanted better support for calisthenics, but no calisthenics app also handled weights and progressive overload well. So I'm building Powdr for hybrid athletes who like both. You choose goals, such as a one-arm push-up or a heavier squat, and science-based algorithms build your week and work out every set. It reflects how I like to train, and you can set your own preferences, but science stays the main driver. Try it on an invented athlete.",
-          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
-          href: '/demos/powdr/',
-          preview: 'powdr',
-        },
-        {
-          slug: 'money-on-rails-budget',
-          title: 'Money on Rails Budget',
-          kind: 'Case study',
-          year: '2026',
-          summary:
-            "I've been a power user of budgeting apps for the past three years, and I always wanted a good open-source one I could host myself instead of paying for a subscription. So I made this one, with my own preferences in mind and a lot of attention to detail. It does envelope budgeting on the web and iOS, keeps both in step, reads your bank's files and can bring your whole budget over from YNAB. It's free for anyone to self-host, and I hope you like it. Try it on an invented household, no sign-in.",
-          stack: ['React', 'TypeScript', 'React Native', 'Hono', 'Postgres'],
-          href: '/demos/budget/',
-          preview: 'budget',
-        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -267,6 +263,43 @@ const copy: Record<Locale, Copy> = {
         },
       ],
     },
+    apps: {
+      title: 'iOS & Android apps',
+      platforms: 'Runs on',
+      signal: 'Demo',
+      try: 'Live: use it right on the phone',
+      open: 'Open full size',
+      web: 'Web version',
+      projects: [
+        {
+          slug: 'powdr',
+          title: 'Powdr',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "I've logged my workouts for three years and trained for more than eight. I always wanted better support for calisthenics, but no calisthenics app also handled weights and progressive overload well. So I'm building Powdr, a native iOS and Android app for hybrid athletes who like both. You choose goals, such as a one-arm push-up or a heavier squat, and science-based algorithms build your week and work out every set. It reflects how I like to train, and you can set your own preferences, but science stays the main driver. Try it on an invented athlete.",
+          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
+          href: '/demos/powdr/',
+          platforms: 'iOS, Android, Garmin',
+          shot: '/apps/powdr.webp',
+          tint: '#ff8f66',
+        },
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "I've been a power user of budgeting apps for the past three years, and I always wanted a good open-source one I could host myself instead of paying for a subscription. So I made this one, with my own preferences in mind and a lot of attention to detail. It's a native envelope budgeting app for iOS and Android that stays in step with its web version. On iPhone you can tell Siri what you spent, or let it read a screenshot of your bank's list. It's free for anyone to self-host, and I hope you like it. Try it on an invented household, no sign-in.",
+          stack: ['React Native', 'Expo', 'Swift', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget-app/',
+          platforms: 'iOS, Android, web',
+          web: '/demos/budget/',
+          shot: '/apps/budget.webp',
+          tint: '#8fd6b4',
+        },
+      ],
+    },
     twin: {
       title: 'gsanchez.me, the twin',
       note: 'Static twin · the real one ↗',
@@ -296,7 +329,7 @@ const copy: Record<Locale, Copy> = {
     langName: 'Español',
     switchLabel: 'ES',
     skip: 'Saltar al contenido',
-    nav: { about: 'Sobre mí', experience: 'Experiencia', work: 'Proyectos', contact: 'Contacto' },
+    nav: { about: 'Sobre mí', experience: 'Experiencia', work: 'Web', apps: 'Móvil', contact: 'Contacto' },
     header: { status: '(Abierto a ofertas de trabajo)', cta: 'Escríbeme →' },
     location: 'Ciudad de México',
     pitch:
@@ -319,6 +352,7 @@ const copy: Record<Locale, Copy> = {
         about: 'Quién soy, con qué trabajo',
         experience: (roles, since) => `${roles} puestos, ${since}–hoy`,
         work: (n) => `${n} demos en vivo`,
+        apps: (n) => `${n} apps para iOS y Android`,
         contact: 'Correo, GitHub, LinkedIn',
       },
       basedIn: 'Desde',
@@ -368,6 +402,7 @@ const copy: Record<Locale, Copy> = {
       ],
     },
     work: {
+      title: 'Sitios y apps web',
       liveDemos: 'demos en vivo',
       stepInside: 'Entrar →',
       set: {
@@ -386,30 +421,8 @@ const copy: Record<Locale, Copy> = {
       index: 'Índice',
       cols: { no: 'No.', project: 'Proyecto', type: 'Tipo', stack: 'Stack', year: 'Año', link: 'Enlace' },
       stackLabel: 'Stack',
-      // Powdr and Budget are English-only and App Tarimas Spanish-only, so both languages open the same build.
+      // App Tarimas is Spanish-only, so both languages open the same build.
       projects: [
-        {
-          slug: 'powdr',
-          title: 'Powdr',
-          kind: 'Caso de estudio',
-          year: '2026',
-          summary:
-            "Llevo tres años registrando mis entrenamientos y más de ocho entrenando. Siempre quise mejor soporte para la calistenia, pero ninguna app de calistenia manejaba bien también las pesas y la sobrecarga progresiva. Por eso estoy haciendo Powdr, para atletas híbridos a quienes les gustan las dos cosas. Eliges metas, como una lagartija a una mano o una sentadilla más pesada, y algoritmos con base científica arman tu semana y calculan cada serie. Refleja cómo me gusta entrenar y puedes ajustar tus propias preferencias, pero la ciencia sigue al mando. Pruébala con un atleta inventado; la app está en inglés.",
-          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
-          href: '/demos/powdr/',
-          preview: 'powdr',
-        },
-        {
-          slug: 'money-on-rails-budget',
-          title: 'Money on Rails Budget',
-          kind: 'Caso de estudio',
-          year: '2026',
-          summary:
-            "Llevo tres años usando a fondo apps de presupuesto, y siempre quise una buena, de código abierto, que pudiera alojar yo mismo en lugar de pagar una suscripción. Así que hice esta, pensada a mi gusto y con mucha atención al detalle. Lleva un presupuesto por sobres en la web y en iOS, mantiene ambos al día, lee los archivos de tu banco y puede traer todo tu presupuesto desde YNAB. Cualquiera puede alojarla gratis, y espero que te guste. Pruébala con un hogar inventado, sin iniciar sesión; la app está en inglés.",
-          stack: ['React', 'TypeScript', 'React Native', 'Hono', 'Postgres'],
-          href: '/demos/budget/',
-          preview: 'budget',
-        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -443,6 +456,44 @@ const copy: Record<Locale, Copy> = {
           href: '/es/twin/',
           repo: profile.sourceUrl,
           preview: 'twin',
+        },
+      ],
+    },
+    apps: {
+      title: 'Apps para iOS y Android',
+      platforms: 'Para',
+      signal: 'Demo',
+      try: 'En vivo: úsala en el teléfono',
+      open: 'Abrir en grande',
+      web: 'Versión web',
+      // Both are English-only.
+      projects: [
+        {
+          slug: 'powdr',
+          title: 'Powdr',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            "Llevo tres años registrando mis entrenamientos y más de ocho entrenando. Siempre quise mejor soporte para la calistenia, pero ninguna app de calistenia manejaba bien también las pesas y la sobrecarga progresiva. Por eso estoy haciendo Powdr, una app nativa para iOS y Android, para atletas híbridos a quienes les gustan las dos cosas. Eliges metas, como una lagartija a una mano o una sentadilla más pesada, y algoritmos con base científica arman tu semana y calculan cada serie. Refleja cómo me gusta entrenar y puedes ajustar tus propias preferencias, pero la ciencia sigue al mando. Pruébala con un atleta inventado; la app está en inglés.",
+          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
+          href: '/demos/powdr/',
+          platforms: 'iOS, Android, Garmin',
+          shot: '/apps/powdr.webp',
+          tint: '#ff8f66',
+        },
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            "Llevo tres años usando a fondo apps de presupuesto, y siempre quise una buena, de código abierto, que pudiera alojar yo mismo en lugar de pagar una suscripción. Así que hice esta, pensada a mi gusto y con mucha atención al detalle. Es una app nativa de presupuesto por sobres para iOS y Android, siempre al día con su versión web. En el iPhone puedes decirle a Siri lo que gastaste o dejar que lea una captura de la lista de tu banco. Cualquiera puede alojarla gratis, y espero que te guste. Pruébala con un hogar inventado, sin iniciar sesión; la app está en inglés.",
+          stack: ['React Native', 'Expo', 'Swift', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget-app/',
+          platforms: 'iOS, Android, web',
+          web: '/demos/budget/',
+          shot: '/apps/budget.webp',
+          tint: '#8fd6b4',
         },
       ],
     },
@@ -490,6 +541,7 @@ export const heroIndex = (locale: Locale) => {
     ['01', t.nav.about, t.hero.notes.about, '#about'],
     ['02', t.nav.experience, t.hero.notes.experience(jobs.length, jobs.at(-1)?.start ?? ''), '#experience'],
     ['03', t.nav.work, t.hero.notes.work(demoCount(t.work.projects)), '#work'],
-    ['04', t.nav.contact, t.hero.notes.contact, '#contact'],
+    ['04', t.nav.apps, t.hero.notes.apps(t.apps.projects.length), '#apps'],
+    ['05', t.nav.contact, t.hero.notes.contact, '#contact'],
   ];
 };

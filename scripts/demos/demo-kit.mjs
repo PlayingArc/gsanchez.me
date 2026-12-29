@@ -46,3 +46,16 @@ export function shareTags(file, { path, title, description, image }) {
   if (!/<title>[^<]*<\/title>/.test(html)) throw new Error(`${file} has no title`);
   writeFileSync(file, html.replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>\n    ${meta}`));
 }
+
+/** On a wide screen a phone app stays a phone: the body is its column, and holds the app's sheets too.
+ *  The note on top is hidden where the app plays inside the page (onSet in crt-set.ts). */
+export function phoneColumn(index, { backdrop, css = '', ink, paper }) {
+  patch(index, ['</head>', `<style>
+      html { background: ${backdrop}; }
+      body { position: relative; display: flex; flex-direction: column; max-width: 440px; margin: 0 auto; transform: translateZ(0); }
+      #root { min-height: 0; }${css && `\n      ${css}`}
+      .demo-note { flex: none; margin: 0; padding: 8px 20px; background: ${paper}; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
+      .demo-note a { color: ${ink}; }
+    </style></head>`], ['<div id="root"></div>', `<p class="demo-note"><b>Sample data</b>, reset on reload · <a href="/en/#apps">← gsanchez.me</a></p>
+    <div id="root"></div>`]);
+}

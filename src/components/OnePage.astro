@@ -6,6 +6,7 @@ import Hero from './Hero.astro';
 import About from './About.astro';
 import Experience from './Experience.astro';
 import Work from './Work.astro';
+import Apps from './Apps.astro';
 import Contact from './Contact.astro';
 import { locales, profile, site, type Locale } from '../data/site';
 
@@ -44,6 +45,7 @@ const person = {
     <About locale={locale} />
     <Experience locale={locale} />
     <Work locale={locale} />
+    <Apps locale={locale} />
     <Contact locale={locale} />
   </main>
 </Base>
@@ -53,6 +55,7 @@ const person = {
   import { mountScramble } from '../scripts/scramble';
   import { mountAsciiName } from '../scripts/ascii-name';
   import { mountCrt } from '../scripts/crt-set';
+  import { mountApps } from '../scripts/phone-apps';
   import { mountChrome } from '../scripts/chrome';
   import { mountTouch } from '../scripts/touch';
 
@@ -65,5 +68,6 @@ const person = {
   mountScramble();
   mountAsciiName();
   mountCrt();
+  mountApps();
   mountAsciiFields();
 </script>

@@ -114,15 +114,7 @@ export function mountCrt() {
   const tryLive = (e: PointerEvent) => {
     if (isTouch()) return; // never frozen on touch (below), so nothing to thaw
     mouseOver = e.type === 'pointerenter' && e.pointerType === 'mouse';
-    screen.querySelectorAll('iframe').forEach((f) => {
-      f.inert = !mouseOver;
-      // Chromium keeps routing the wheel past a frame that was inert (it scrolled the page, not
-      // the demo); re-laying the frame out refreshes that. Its document and scroll are kept.
-      if (!mouseOver) return;
-      f.style.display = 'none';
-      void f.offsetWidth;
-      f.style.display = '';
-    });
+    screen.querySelectorAll('iframe').forEach((f) => thaw(f, mouseOver));
   };
   screen.addEventListener('pointerenter', tryLive);
   screen.addEventListener('pointerleave', tryLive);
@@ -371,16 +363,31 @@ export function mountCrt() {
     document.documentElement.classList.remove('is-launching');
     crt.classList.remove('is-leaving');
     chans.forEach((c) => {
-      if (!c.classList.contains('is-inside')) return;
-      c.hidePopover();
-      c.removeAttribute('popover');
-      c.classList.remove('is-inside', 'is-growing');
-      c.getAnimations().forEach((a) => a.cancel());
-      const f = c.querySelector('iframe');
-      f?.removeAttribute('style');
-      if (f?.contentDocument) onSet(f.contentDocument);
+      if (c.classList.contains('is-inside')) comeOut(c);
     });
   });
+}
+
+// Lets a mouse use a live demo, or freezes it again.
+export function thaw(f: HTMLIFrameElement, on: boolean) {
+  f.inert = !on;
+  // Chromium keeps routing the wheel past a frame that was inert (it scrolled the page, not
+  // the demo); re-laying the frame out refreshes that. Its document and scroll are kept.
+  if (!on) return;
+  f.style.display = 'none';
+  void f.offsetWidth;
+  f.style.display = '';
+}
+
+// Puts a demo that had taken over the window back where it plays.
+export function comeOut(c: HTMLElement, css = '') {
+  c.hidePopover();
+  c.removeAttribute('popover');
+  c.classList.remove('is-inside', 'is-growing');
+  c.getAnimations().forEach((a) => a.cancel());
+  const f = c.querySelector('iframe');
+  f?.removeAttribute('style');
+  if (f?.contentDocument) onSet(f.contentDocument, true, css);
 }
 
 // Back to the top of the page with a short note (Hero.astro), focus on the hero, and no new
@@ -405,14 +412,15 @@ function backToTop(still: boolean) {
 // demo's top or bottom it doesn't run on into the page. A panel in it that holds on to its own
 // (overscroll-behavior: contain) hands it on to the demo instead: Chromium latches the wheel to
 // such a panel even when it has nothing to scroll, so over one the gesture did nothing.
-function onSet(doc: Document, on = true) {
+export function onSet(doc: Document, on = true, css = '') {
   doc.querySelector('style[data-on-set]')?.remove();
   if (!on) return;
   const st = doc.createElement('style');
   st.dataset.onSet = '';
   st.textContent =
     '.dz-frame{display:none!important} html{scrollbar-width:none} ::-webkit-scrollbar{display:none}' +
-    ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}';
+    ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}' +
+    css;
   doc.head.append(st);
 }
 
@@ -473,7 +481,7 @@ function launch(crt: HTMLElement, chan: HTMLElement, href: string) {
 
 // Step inside from a poster: its demo, laid out at the window's size, grows from where it plays to
 // the whole screen (in the top layer, so it doesn't reload), and the page itself takes over.
-function grow(crt: HTMLElement, chan: HTMLElement, href: string) {
+export function grow(crt: HTMLElement, chan: HTMLElement, href: string) {
   if (crt.classList.contains('is-leaving')) return;
   const f = chan.querySelector<HTMLIFrameElement>('iframe.crt__live');
   const doc = f?.contentDocument;

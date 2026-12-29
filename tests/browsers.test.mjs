@@ -86,7 +86,7 @@ describe('engines', { concurrency: true }, () => {
       test('a link to a section lands on its heading, just below the header', async () => {
         for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
           const page = await open('/en/', { viewport, reducedMotion: 'reduce' });
-          for (const id of ['about', 'experience', 'work']) {
+          for (const id of ['about', 'experience', 'work', 'apps']) {
             await page.locator(`.index a[href="#${id}"]`).evaluate((a) => a.click());
             await page.waitForTimeout(300);
             // The header changes with the next frame, which a busy machine can take longer over; the assert below reports a miss.
@@ -108,15 +108,15 @@ describe('engines', { concurrency: true }, () => {
         await toTv(page);
         await page.$eval('.pager', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         const y = await page.evaluate(() => scrollY);
-        for (const i of [2, 1, 4, 2]) {
+        for (const i of [2, 1, 0, 2]) {
           await page.click(`.pager__tick[data-crt-go="${i}"]`);
           await page.waitForSelector(`[data-panel="${i}"]:not([hidden])`);
           await page.waitForTimeout(100);
           assert.equal(await page.evaluate(() => scrollY), y, `channel ${i + 1}`);
         }
-        await page.hover('.pager__tick[data-crt-go="3"]');
+        await page.hover('.pager__tick[data-crt-go="1"]');
         const shown = await page.$$eval('.pager__tick small', (els) => els.flatMap((e, i) => (getComputedStyle(e).opacity === '0' ? [] : [i])));
-        assert.deepEqual(shown, [3]);
+        assert.deepEqual(shown, [1]);
         await page.close();
       });
 
@@ -141,8 +141,8 @@ describe('engines', { concurrency: true }, () => {
           await page.$eval('.stage', (e) => e.scrollBy({ left: e.querySelector('[data-panel="1"]').offsetLeft - e.querySelector('[data-panel="0"]').offsetLeft, behavior: 'smooth' }));
           await inFront(page, 1);
           await page.waitForSelector('[data-screen="1"] .is-live');
-          await page.click('.pager__tick[data-crt-go="4"]'); // the last one can snap too
-          await inFront(page, 4);
+          await page.click('.pager__tick[data-crt-go="2"]'); // the last one can snap too
+          await inFront(page, 2);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'the page itself does not scroll sideways');
           const cut = await page.$$eval('.panel__title', (els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
           assert.deepEqual(cut, [], 'every title fits its poster');
@@ -160,7 +160,34 @@ describe('engines', { concurrency: true }, () => {
         await page.waitForTimeout(400); // the snap settles
         const { x, y } = await page.locator('[data-screen="1"]').boundingBox();
         await page.touchscreen.tap(x + 40, y + 40);
-        await page.waitForURL((u) => u.pathname === '/demos/budget/');
+        await page.waitForURL((u) => u.pathname === '/demos/tarimas/');
+        await page.close();
+      });
+
+      test('on a wide screen each phone app can be used in its iPhone', async () => {
+        const page = await open('/en/');
+        await page.$eval('#apps', (e) => e.scrollIntoView({ behavior: 'instant' }));
+        for (const i of [0, 1]) await page.locator('[data-app]').nth(i).locator('.is-live').waitFor();
+        assert.equal(await page.locator('.phone__island:visible').count(), 2);
+        const budget = page.locator('[data-app="/demos/budget-app/"]');
+        const app = budget.frameLocator('iframe');
+        await budget.locator('.phone').hover();
+        await app.getByTestId('tab-settings').click();
+        await app.getByText('Dark', { exact: true }).click();
+        await budget.locator('.phone__glass.is-dark').waitFor(); // the status bar follows the app
+        await page.close();
+      });
+
+      test('on a phone the phone apps are posters, not an iPhone in a phone, and a tap opens one', async () => {
+        const page = await open('/es/', phone);
+        await page.$eval('[data-apps]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const first = page.locator('[data-app]').first();
+        await first.locator('.is-live').waitFor();
+        assert.equal(await page.locator('.phone__island:visible, .phone__bar:visible').count(), 0);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'the page itself does not scroll sideways');
+        const { x, y } = await first.locator('.phone').boundingBox();
+        await page.touchscreen.tap(x + 40, y + 40);
+        await page.waitForURL((u) => u.pathname === '/demos/powdr/');
         await page.close();
       });
 
@@ -171,7 +198,7 @@ describe('engines', { concurrency: true }, () => {
         await inFront(page, 2);
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.waitForSelector('.crt__screen [data-crt-ch="2"].is-live:not([hidden])');
-        assert.equal(await page.$$eval('.crt__screen .crt__ch', (els) => els.length), 5);
+        assert.equal(await page.$$eval('.crt__screen .crt__ch', (els) => els.length), 3);
         await page.setViewportSize(phone.viewport);
         await page.waitForSelector('[data-screen="2"] .is-live');
         await inFront(page, 2);
@@ -185,8 +212,8 @@ describe('engines', { concurrency: true }, () => {
         await page.click('.pager__tick[data-crt-go="1"]');
         await page.waitForSelector('[data-crt-ch="1"] iframe', { state: 'attached' });
         await page.$eval('[data-panel="1"] [data-launch]', (a) => a.click());
-        await page.waitForURL((u) => u.pathname === '/demos/budget/' || u.protocol === 'about:', { timeout: 20000 });
-        assert.equal(new URL(page.url()).pathname, '/demos/budget/');
+        await page.waitForURL((u) => u.pathname === '/demos/tarimas/' || u.protocol === 'about:', { timeout: 20000 });
+        assert.equal(new URL(page.url()).pathname, '/demos/tarimas/');
         await page.close();
       });
 
@@ -237,7 +264,7 @@ describe('engines', { concurrency: true }, () => {
 
       test('every page runs under the CSP: no violations, no errors', async () => {
         await Promise.all(
-          ['/', '/es/', '/en/twin/', '/demos/powdr/', '/demos/budget/', '/demos/tarimas/', '/es/demos/money-on-rails/plan'].map(async (path) => {
+          ['/', '/es/', '/en/twin/', '/demos/powdr/', '/demos/budget-app/', '/demos/budget/', '/demos/tarimas/', '/es/demos/money-on-rails/plan'].map(async (path) => {
             const page = await open(path);
             await page.waitForTimeout(800);
             await page.close();

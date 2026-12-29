@@ -1,5 +1,5 @@
 // The Powdr and Budget demos run with no server behind them: Powdr plans and starts a workout for its
-// invented athlete, Budget takes an edit and keeps its place on reload, and neither calls out.
+// invented athlete, Budget's phone app records a purchase, its web app takes an edit and keeps its place on reload, and neither calls out.
 // Reads public/ (or ROOT) in headless Chromium; CHROME=... picks another browser.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -69,4 +69,23 @@ test('Budget undoes an edit, and a reload keeps the page you were on', async (t)
   await page.reload();
   await page.getByRole('heading', { name: 'Reports' }).waitFor();
   assert.deepEqual(problems, []);
+});
+
+test("Budget's phone app records a purchase", async (t) => {
+  const { page, problems } = await open(t, '/demos/budget-app/');
+  await page.getByTestId('add-transaction').click();
+  for (const key of ['7', '7']) await page.getByRole('button', { name: key, exact: true }).click();
+  await page.getByText('Blue Door Cafe').last().click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByTestId('tab-transactions').click();
+  await page.getByText('−$77.00').filter({ visible: true }).first().waitFor();
+  assert.deepEqual(problems, []);
+});
+
+test("each tab of Budget's phone app survives a reload", async (t) => {
+  for (const [tab, words] of [['accounts', 'Retirement fund'], ['transactions', 'Corner Market'], ['settings', 'Appearance']]) {
+    const { page, problems } = await open(t, `/demos/budget-app/${tab}`);
+    await page.getByText(words).filter({ visible: true }).first().waitFor();
+    assert.deepEqual(problems, [], tab);
+  }
 });

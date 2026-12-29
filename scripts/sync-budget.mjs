@@ -1,14 +1,18 @@
-// Rebuilds the Money on Rails Budget demo and copies it to public/demos/budget/.
+// Rebuilds the two Money on Rails Budget demos: the phone app in public/demos/budget-app/ and the web app
+// in public/demos/budget/.
 // Builds from a fresh clone of the repo's main branch, or of a local checkout set in BUDGET_DIR (what
 // is committed there). The app needs a server and Postgres, so the demo swaps its API client for one
 // that keeps an invented household in memory, and its router for one that works from static files
-// (scripts/demos/budget/).
-import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// (scripts/demos/budget/). The phone app is built with its web renderer and gets the same client, plus
+// in-memory storage and the browser's own dialogs (scripts/demos/budget-app/).
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkout, patch, run, shareTags } from './demos/demo-kit.mjs';
+import { checkout, patch, phoneColumn, run, shareTags } from './demos/demo-kit.mjs';
 
 const overlay = resolve('scripts/demos/budget');
 const target = resolve('public/demos/budget');
+const appOverlay = resolve('scripts/demos/budget-app');
+const appTarget = resolve('public/demos/budget-app');
 const { scratch, source } = checkout('budget', 'https://github.com/PlayingArc/moneyonrails-budget-app.git', 'main', process.env.BUDGET_DIR);
 
 try {
@@ -47,6 +51,49 @@ try {
   rmSync(target, { recursive: true, force: true });
   cpSync(join(web, 'dist'), target, { recursive: true });
   console.log(`Budget demo copied to ${target}`);
+
+  // The phone app.
+  const app = join(source, 'apps/mobile');
+  const src = (f) => join(app, 'src', f);
+  for (const f of ['kv.ts', 'alert.ts']) cpSync(join(appOverlay, f), src(`data/${f}`));
+  cpSync(join(overlay, 'demo-client.ts'), src('data/demo-client.ts'));
+  for (const f of readdirSync(src(''), { recursive: true }).filter((f) => /\.tsx?$/.test(f) && f !== 'data/alert.ts')) {
+    const text = readFileSync(src(f), 'utf8');
+    let next = text.replaceAll('"expo-sqlite/kv-store"', '"@/data/kv"');
+    if (/import \{[^}]*\bAlert, [^}]*\} from "react-native"/.test(next)) next = `import { Alert } from "@/data/alert";\n${next.replace(/\bAlert, /, '')}`;
+    if (next !== text) writeFileSync(src(f), next);
+  }
+  patch(src('data/session.tsx'), ['const client = createClient(API_URL);', 'import { demoClient as client } from "@/data/demo-client";'], [' createClient,', '']);
+  // A browser can't be told to go dark, so the app's own choice decides.
+  patch(src('ui/theme.tsx'), ['Appearance.setColorScheme(', 'Appearance.setColorScheme?.('], ['theme: scheme === "dark"', 'theme: (appearance === "system" ? scheme : appearance) === "dark"']);
+  writeFileSync(join(app, 'no-eval.js'), 'import { z } from "zod";\n\nz.config({ jitless: true });\n'); // as above
+  writeFileSync(join(app, 'index.js'), 'import "./no-eval";\nimport "expo-router/entry";\n');
+  patch(join(app, 'package.json'), ['"main": "expo-router/entry"', '"main": "index.js"']);
+  // Only what the web build needs: the page carries this file, and app ids have no place there.
+  const { expo } = JSON.parse(readFileSync(join(app, 'app.json'), 'utf8'));
+  const { name, slug, version, userInterfaceStyle } = expo;
+  writeFileSync(join(app, 'app.json'), JSON.stringify({
+    expo: { name, slug, version, userInterfaceStyle, scheme: 'morbudget', web: { output: 'single', bundler: 'metro' }, plugins: ['expo-router'], experiments: { baseUrl: '/demos/budget-app' } },
+  }));
+  // The app only ships to phones, so its web renderer is added here, at the versions Powdr uses.
+  run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--save-exact', 'react-dom@19.3.0', 'react-native-web@0.21.4'], app);
+  run('npm', ['run', 'typecheck', '-w', '@mor/mobile'], source);
+  run('npx', ['--no-install', 'expo', 'export', '--platform', 'web'], app, { CI: '1', EXPO_NO_TELEMETRY: '1' });
+  const dist = join(app, 'dist');
+  rmSync(join(dist, 'metadata.json'), { force: true });
+  const page = join(dist, 'index.html');
+  phoneColumn(page, { backdrop: '#dcd6f7', paper: '#1a1714', ink: '#b0a7f5' });
+  shareTags(page, {
+    path: '/demos/budget-app/',
+    title: 'Money on Rails Budget: phone app demo',
+    description: 'Demo of the Money on Rails Budget phone app, self-hosted envelope budgeting for iOS and Android. On an invented household, no sign-in. Built by Gerardo Sanchez.',
+    image: 'budget-app',
+  });
+  // Each tab gets its own copy of the page, so a reload there works from static files.
+  for (const s of ['accounts', 'transactions', 'settings']) cpSync(page, join(dist, `${s}.html`));
+  rmSync(appTarget, { recursive: true, force: true });
+  cpSync(dist, appTarget, { recursive: true });
+  console.log(`Budget phone app demo copied to ${appTarget}`);
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

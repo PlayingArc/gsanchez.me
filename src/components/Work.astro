@@ -1,5 +1,6 @@
 ---
 import { demoCount, POSTER, site, translate, type Locale, type Project } from '../data/site';
+import { longest, titleLines } from '../lib/poster';
 import { renderDash } from '../scripts/dashboards';
 import { CRT } from '../scripts/crt-set';
 import '../styles/screens.css';
@@ -17,14 +18,6 @@ const isLive = (href: string) => href.startsWith('/');
 // This site's own channel plays its twin, but stepping inside it keeps you here: back to the top.
 const isHere = (p: Project) => p.preview === 'twin';
 const goTo = (p: Project) => (isHere(p) ? '#top' : p.href);
-// Titles break after the first word on a phone's poster, sized so the longer line fills it (--len).
-const titleLines = (title: string) => {
-  const cut = title.search(/ |\.(?=me$)/);
-  if (cut < 0) return [title];
-  const at = title[cut] === ' ' ? cut + 1 : cut; // the space stays behind, so a wrapped line isn't indented
-  return [title.slice(0, at), title.slice(at)];
-};
-const longest = (title: string) => Math.max(...titleLines(title).map((l) => l.trim().length));
 const pct = (r: { left: number; top: number; width: number; height: number }) =>
   `left:${r.left}%;top:${r.top}%;width:${r.width}%;height:${r.height}%`;
 
@@ -36,7 +29,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
   <div class="section work__intro">
     <div class="section__head">
       <span class="pill mono">03</span>
-      <h2 class="section__title mono">{t.nav.work}</h2>
+      <h2 class="section__title mono">{t.work.title}</h2>
       <span class="section__aside mono">{String(demoCount(projects)).padStart(2, '0')} {t.work.liveDemos}</span>
     </div>
 

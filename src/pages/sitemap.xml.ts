@@ -5,7 +5,7 @@ import { locales } from '../data/site';
 
 const moneyOnRails = ['overview', 'money-flow', 'plan', 'plan-quality'].map((s) => `/demos/money-on-rails/${s}`);
 const bilingual = ['/', ...moneyOnRails];
-const single = ['/demos/powdr/', '/demos/budget/', '/demos/tarimas/']; // one language each: English, English, Spanish
+const single = ['/demos/powdr/', '/demos/budget-app/', '/demos/budget/', '/demos/tarimas/']; // one language each: English, and Spanish for Tarimas
 
 export const GET: APIRoute = ({ site }) => {
   const abs = (path: string) => new URL(path, site).href;

@@ -24,6 +24,7 @@ npm run fonts:google  # re-download the self-hosted Google Fonts into public/fon
 | `.claude/skills/portfolio-change/` | Checklist for agents: where a demo, experience or copy change has to propagate |
 | `src/scripts/tv-wall.ts` | TV stack: power-on, live ticking, hover details, and the zoom into a dashboard |
 | `src/components/Work.astro` | TV layout: which set goes where, size, casing (`sets`) |
+| `src/components/Apps.astro` + `src/scripts/phone-apps.ts` + `src/styles/phone.css` | The phone apps: each live in an iPhone drawn in CSS on wide screens, on a poster on phones |
 | `src/components/Twin.astro` + `src/pages/{en,es}/twin.astro` | The twin: a static, script-free copy of the whole page (hero, About, Experience, Work index, Contact), built from `site.ts`, that gsanchez.me's own channel plays (noindex, not in the sitemap; ~6 KB gzipped, fonts from cache). Step inside on that channel scrolls back to the top instead of opening it. Layout changes to those sections should show up here too |
 | `src/layouts/Base.astro` + `--screen-h` in `global.css` | The screen height that the one-page site lays out with. On touch screens an inline script pins it in px and refits it only for what a toolbar can't do (a new width, a height more than 150px off, a restore from the back-forward cache), so a browser toolbar showing or hiding can't resize the page (#35). Size its sections with `var(--screen-h)`, not `vh`/`svh`/`dvh`; `tests/toolbar-jump.test.mjs` guards it. The demos, the 404 page and the twin are single screens of their own and still use `100svh` |
 | `src/scripts/scroll-log.ts` | The phone test for #35: open the page with `?scroll-log` and a strip at the bottom counts scroll jumps and what came just before them (a resize, a height change, a script's scroll or focus); `&fx=off` also switches off the ASCII fields, filters and animations. "Copy log" puts it on the clipboard. Loaded only with the flag |
@@ -50,11 +51,11 @@ npx playwright-core install chromium firefox webkit
 
 ## Powdr and Budget demos
 
-`public/demos/powdr/` and `public/demos/budget/` are committed builds of two private repos, on invented data kept in the browser's memory. Don't edit them by hand. `scripts/demos/` holds what each one swaps in: Powdr's phone database and sync, Budget's API client and router. The sync stops if the app no longer has the code it replaces.
+`public/demos/powdr/`, `public/demos/budget-app/` (Budget's phone app) and `public/demos/budget/` (its web app) are committed builds of two private repos, on invented data kept in the browser's memory. Don't edit them by hand. `scripts/demos/` holds what each one swaps in: Powdr's phone database and sync, Budget's API client, router, phone storage and dialogs. The sync stops if the app no longer has the code it replaces.
 
 ```
 npm run sync:powdr                                # clones the app; POWDR_REF picks the branch
-npm run sync:budget
+npm run sync:budget                               # both of Budget's
 POWDR_DIR=../path/to/checkout npm run sync:powdr   # or builds what's committed in a local checkout (BUDGET_DIR for Budget)
 ```
 

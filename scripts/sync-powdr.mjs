@@ -4,7 +4,7 @@
 // for one in memory that starts from an invented athlete, and has no sync server (scripts/demos/powdr/).
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { checkout, patch, run, shareTags } from './demos/demo-kit.mjs';
+import { checkout, patch, phoneColumn, run, shareTags } from './demos/demo-kit.mjs';
 
 const overlay = resolve('scripts/demos/powdr');
 const target = resolve('public/demos/powdr');
@@ -43,17 +43,11 @@ try {
   const dist = join(app, 'dist');
   rmSync(join(dist, 'metadata.json'), { force: true });
 
-  // On a wide screen the app stays a phone: the body is its column, and holds the app's sheets too.
   const index = join(dist, 'index.html');
-  patch(index, ['</head>', `<style>
-      html { background: #c9beff; }
-      body { position: relative; display: flex; flex-direction: column; max-width: 440px; margin: 0 auto; transform: translateZ(0); }
-      #root { min-height: 0; }
-      [class*='navigationMenuRoot'] { top: auto !important; bottom: 16px; box-shadow: 0 2px 14px rgb(28 24 54 / 0.18); }
-      .demo-note { flex: none; margin: 0; padding: 8px 20px; background: #1c1836; color: #fff; font: 13px/1.4 system-ui, sans-serif; }
-      .demo-note a { color: #ffdb5c; }
-    </style></head>`], ['<div id="root"></div>', `<p class="demo-note"><b>Sample data</b>, reset on reload · <a href="/en/#work">← gsanchez.me</a></p>
-    <div id="root"></div>`]);
+  phoneColumn(index, {
+    backdrop: '#c9beff', paper: '#1c1836', ink: '#ffdb5c',
+    css: "[class*='navigationMenuRoot'] { top: auto !important; bottom: 16px; box-shadow: 0 2px 14px rgb(28 24 54 / 0.18); }",
+  });
   shareTags(index, {
     path: `${base}/`,
     title: 'Powdr: demo',

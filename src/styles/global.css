@@ -257,7 +257,7 @@ ol, ul { list-style: none; }
 .section { padding: var(--section-pad) var(--gutter); }
 /* A link to a section lands on its heading, a little below the header, not on the blank padding
    above it. That also puts the section under the header, which then takes on its colours. */
-:is(#about, #work) { scroll-margin-top: calc(24px - var(--section-pad)); }
+:is(#about, #work, #apps) { scroll-margin-top: calc(24px - var(--section-pad)); }
 #experience { scroll-margin-top: 24px; } /* no padding of its own */
 #contact { scroll-margin-top: calc(-1 * var(--header-h)); }
 .section__head {

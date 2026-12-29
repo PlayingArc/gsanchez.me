@@ -1,9 +1,10 @@
 // Screenshots the built site into the 1200×630 share pictures under public/og/ (Open Graph, Twitter).
 // Serve a build first (`npm run build && npm run preview`), then:
-//   [CHROME=/path/to/chrome] npm run og:images [-- http://localhost:4321]
+//   [CHROME=/path/to/chrome] npm run og:images [-- http://localhost:4321 [name…]]
+// Also the phone apps' first screens under public/apps/, which stand in until the live ones load (Apps.astro).
 // Re-run it when the hero or a demo changes how it looks.
 import { chromium } from 'playwright-core';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const base = process.argv[2] ?? 'http://localhost:4321';
@@ -14,7 +15,10 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath });
 const context = await browser.newContext({ viewport: { width: 1200, height: 630 } });
 
+const only = process.argv.slice(3); // names to take, or all of them
+
 async function shoot(name, path, prepare = async () => {}) {
+  if (only.length && !only.includes(name)) return;
   const page = await context.newPage();
   await page.goto(base + path, { waitUntil: 'networkidle' });
   await prepare(page);
@@ -58,6 +62,23 @@ for (const l of ['en', 'es']) {
 }
 await shoot('powdr', '/demos/powdr/');
 await shoot('budget', '/demos/budget/');
+await shoot('budget-app', '/demos/budget-app/');
 await shoot('tarimas', '/demos/tarimas/', fillTarimas);
+
+// The phone apps' first screens, as they play in the iPhone: under its status bar, without the demo's note.
+// Chromium writes the WebP; Playwright only saves PNG and JPEG.
+mkdirSync(resolve('public/apps'), { recursive: true });
+const phone = await browser.newContext({ viewport: { width: 393, height: 798 }, deviceScaleFactor: 2 });
+for (const [name, path] of [['powdr', '/demos/powdr/'], ['budget', '/demos/budget-app/']]) {
+  const page = await phone.newPage();
+  await page.goto(base + path, { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: '.demo-note { display: none !important; } body > div[style*="safe-area-inset"] { padding-bottom: 26px !important; }' });
+  await page.waitForTimeout(1000);
+  const cdp = await phone.newCDPSession(page);
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 82 });
+  writeFileSync(`public/apps/${name}.webp`, Buffer.from(data, 'base64'));
+  await page.close();
+  console.log(`apps/${name}.webp ← ${path}`);
+}
 
 await browser.close();

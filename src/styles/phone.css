@@ -1,0 +1,74 @@
+/* ------------------------------------------------------------------
+   The phone apps (Apps.astro, src/scripts/phone-apps.ts): each one's details
+   beside an iPhone it runs in. Narrow screens get posters instead (crt.css).
+   ------------------------------------------------------------------ */
+
+.phone__shot { position: absolute; left: 0; width: 100%; height: auto; }
+.crt__ch.is-live .phone__shot { visibility: hidden; transition: visibility 0s 0.5s; }
+
+@media (min-width: 961px) {
+  .apps .section__head { margin-bottom: clamp(24px, 3vw, 44px); }
+  .apps__stage { grid-template: auto / repeat(var(--n), minmax(0, 1fr)); gap: clamp(32px, 4vw, 72px); margin-top: 0; }
+  .app { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: clamp(20px, 2.4vw, 40px); }
+  .app__text { display: grid; gap: 18px; }
+  .app .panel__title { font-size: clamp(38px, 3.6vw, 60px); }
+  .app .panel__spec div { grid-template-columns: 5.5em minmax(0, 1fr); }
+
+  /* An iPhone, drawn to its real proportions: a 393×852 screen in a black border and a titanium band.
+     --u is one of its screen's pixels. */
+  .phone {
+    --u: calc(min(380px, 23vw, (var(--screen-h) - var(--header-h) - 60px) * 0.48) / 421);
+    display: block;
+    position: relative;
+    width: calc(421 * var(--u));
+    height: calc(880 * var(--u));
+    padding: calc(14 * var(--u));
+    border-radius: calc(69 * var(--u));
+    background: linear-gradient(100deg, #6d6a66, #c9c5bf 3%, #8d8984 7%, #a9a5a0 50%, #85817c 93%, #cbc7c1 97%, #66635f);
+    box-shadow: 0 calc(40 * var(--u)) calc(70 * var(--u)) calc(-24 * var(--u)) rgb(11 12 11 / 0.45), 0 calc(8 * var(--u)) calc(20 * var(--u)) rgb(11 12 11 / 0.16);
+  }
+  /* The black border, with the band's inner edge catching the light. */
+  .phone::before {
+    content: '';
+    position: absolute;
+    inset: calc(4 * var(--u));
+    border-radius: calc(65 * var(--u));
+    background: #050505;
+    box-shadow: 0 0 0 calc(1 * var(--u)) rgb(255 255 255 / 0.35), inset 0 0 calc(3 * var(--u)) rgb(255 255 255 / 0.25);
+  }
+  /* Action, volume up and down on the left; side button on the right. */
+  .phone__keys i { position: absolute; z-index: -1; left: calc(-3.5 * var(--u)); width: calc(6 * var(--u)); border-radius: calc(2 * var(--u)); background: linear-gradient(90deg, #5f5c58, #b5b1ab); }
+  .phone__keys i:nth-child(1) { top: calc(168 * var(--u)); height: calc(32 * var(--u)); }
+  .phone__keys i:nth-child(2) { top: calc(232 * var(--u)); height: calc(62 * var(--u)); }
+  .phone__keys i:nth-child(3) { top: calc(308 * var(--u)); height: calc(62 * var(--u)); }
+  .phone__keys i:nth-child(4) { left: auto; right: calc(-3.5 * var(--u)); top: calc(258 * var(--u)); height: calc(100 * var(--u)); background: linear-gradient(270deg, #5f5c58, #b5b1ab); }
+  .phone { z-index: 0; }
+
+  .phone__glass { position: absolute; inset: calc(14 * var(--u)); overflow: hidden; border-radius: calc(55 * var(--u)); background: var(--strip, #fff); }
+  /* The app starts under the status bar, whose colour follows it (phone-apps.ts). */
+  .phone .crt__ch { top: calc(54 * var(--u)); }
+  .phone .crt__live { filter: none; }
+  .phone__bar { position: absolute; inset: 0 0 auto; height: calc(54 * var(--u)); color: #0b0c0b; pointer-events: none; }
+  .phone__glass.is-dark .phone__bar { color: #fff; }
+  .phone__bar b { position: absolute; left: calc(50 * var(--u)); top: calc(20 * var(--u)); font: 600 calc(17 * var(--u)) / 1.25 system-ui, sans-serif; }
+  .phone__bar svg { position: absolute; right: calc(30 * var(--u)); top: calc(24 * var(--u)); width: calc(78 * var(--u)); height: auto; }
+  .phone__island { position: absolute; top: calc(11 * var(--u)); left: 50%; width: calc(124 * var(--u)); height: calc(36 * var(--u)); margin-left: calc(-62 * var(--u)); border-radius: 99px; background: #000; pointer-events: none; }
+  .phone__island::after { content: ''; position: absolute; right: calc(12 * var(--u)); top: 50%; width: calc(11 * var(--u)); aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #2b3a63, #0b0f1c 60%); }
+  .phone__home { position: absolute; bottom: calc(8 * var(--u)); left: 50%; width: calc(138 * var(--u)); height: calc(5 * var(--u)); margin-left: calc(-69 * var(--u)); border-radius: 99px; background: #0b0c0b; pointer-events: none; }
+  .phone__glass.is-dark .phone__home { background: #fff; }
+}
+/* Not enough room for the details beside each phone: they go under it. */
+@media (min-width: 961px) and (max-width: 1240px) {
+  .apps__stage { align-items: start; }
+  .app { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .phone { --u: calc(min(320px, (var(--screen-h) - var(--header-h) - 60px) * 0.48) / 421); order: -1; }
+}
+
+@media (max-width: 960px) {
+  #apps { container-type: inline-size; overflow-x: clip; } /* 100cqw: the page's column, as in crt.css */
+  .app__text, .phone__glass { display: contents; }
+  .app .panel__screen { order: 1; }
+  .app .panel__links { order: 2; position: absolute; right: 0; bottom: 0; z-index: 1; } /* its arrow, over the app */
+  .phone > .phone__keys, .phone__bar, .phone__island, .phone__home { display: none; }
+}
+@media (hover: none) { .app__try { display: none !important; } }

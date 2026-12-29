@@ -43,8 +43,8 @@ describe('page copy and metadata', () => {
 // Names a browser's page translation would mangle ("Dinero sobre rieles").
 const names = ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'];
 const named = {
-  'en/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
-  'es/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
+  'en/index.html': ['Money on Rails', 'App Tarimas', 'Powdr'],
+  'es/index.html': ['Money on Rails', 'App Tarimas', 'Powdr'],
   'en/twin/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
   'es/twin/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
 };

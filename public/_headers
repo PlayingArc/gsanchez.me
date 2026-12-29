@@ -38,6 +38,10 @@ https://:preview.gsanchez.me/*
   Cache-Control: public, max-age=31536000, immutable
 /demos/powdr/assets/*
   Cache-Control: public, max-age=31536000, immutable
+/demos/budget-app/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/demos/budget-app/assets/*
+  Cache-Control: public, max-age=31536000, immutable
 /demos/budget/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /demos/tarimas/assets/*
