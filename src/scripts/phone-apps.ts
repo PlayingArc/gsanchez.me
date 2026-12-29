@@ -8,7 +8,8 @@ const SCREEN_W = 393; // an iPhone's
 // In here the demo's own note and way back aren't needed. The app is told the home indicator's height the
 // way a browser tells it, through react-native-safe-area-context's probe.
 const CSS = ' .demo-note{display:none!important} [role="tab"]:focus-visible{outline:0!important;box-shadow:none!important}';
-const HOME = ' body>div[style*="safe-area-inset"]{padding-bottom:26px!important}';
+// At its top or bottom, the page scrolls on.
+const HOME = ' html{overscroll-behavior:auto!important} body>div[style*="safe-area-inset"]{padding-bottom:26px!important}';
 
 // Where the app goes at each step of its story (its name, the summary, three features, the details): a tab's
 // test id or its words.
@@ -44,7 +45,8 @@ export function mountApps() {
     phone: card.querySelector<HTMLElement>('.phone')!,
     steps: [...card.querySelectorAll<HTMLElement>('.app__step')],
     at: -1, // the step on show
-    used: false, // someone has taken over the app, so scrolling leaves it alone
+    used: false, // someone has clicked into the app: the story leaves it alone until its next step
+    lost: false, // they left it somewhere the story can't lead on from, like a workout or an open form
     now: NaN, // how far the story has got, in steps, following the scroll
   }));
 
@@ -107,11 +109,34 @@ export function mountApps() {
     }
   };
 
+  // Whether the app is on one of its tabs, with nothing over them. Asked before it's frozen: a frozen
+  // page has nothing under any point.
+  const onTabs = (doc: Document) => {
+    const tab = doc.querySelector('[role="tab"]');
+    const b = tab?.getBoundingClientRect();
+    return !!b?.width && !doc.querySelector('[aria-label="Close"]') && tab!.contains(doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+  };
+  const freeze = (app: (typeof apps)[number]) => {
+    const f = app.chan.querySelector('iframe');
+    if (!f || f.inert) return;
+    app.lost = !f.contentDocument || !onTabs(f.contentDocument);
+    app.phone.classList.remove('is-in-use');
+    f.blur();
+    thaw(f, false);
+  };
+
   // Takes the app to the screen its story is on.
   const visit = (app: (typeof apps)[number]) => {
     const { chan, href } = app;
     const doc = chan.querySelector('iframe')?.contentDocument;
     if (!scrolly.matches || app.used || app.at < 0 || !doc || !chan.classList.contains('is-live')) return;
+    if (app.lost) {
+      // Start it over; it comes back here once it has loaded.
+      app.lost = false;
+      chan.classList.remove('is-live');
+      chan.querySelector('iframe')!.contentWindow!.location.replace(href);
+      return;
+    }
     const step = app.at;
     const to = TOUR[href]?.[step];
     if (!to) return;
@@ -127,8 +152,8 @@ export function mountApps() {
     setTimeout(go, sheet ? 350 : 0, 40);
   };
 
-  // The story: the phone rises over the app's name, tilted back, settles beside the text, and turns a
-  // little as each step changes.
+  // The story: the phone rises over the app's name and moves beside the text. It always faces you: it's
+  // a flat drawing, and turning it shows.
   const scrolly = matchMedia('(min-width: 961px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   const draw = (app: (typeof apps)[number], i: number) => {
     const { card, phone, steps, now } = app;
@@ -137,22 +162,23 @@ export function mountApps() {
     const aside = smooth(between(now, 0.5, 0.95));
     const past = now + 0.35; // a step gives way a little before the next one is centred
     const at = Math.min(Math.max(Math.floor(past), 0), steps.length);
-    const turn = at >= 1 && now > 1.2 ? Math.max(0, 1 - Math.abs(past - Math.round(past)) / 0.3) * (Math.round(past) >= 2 && Math.round(past) <= steps.length ? 1 : 0) : 0;
     const y = (1 - rise) * innerHeight * 0.62;
     const x = side * aside * Math.min(innerWidth * 0.21, 420);
-    const rx = (1 - rise) * 42;
-    const ry = -side * (Math.sin(aside * Math.PI) * 22 + smooth(turn) * 16);
-    // At rest it's flat, on whole pixels and no longer a layer of its own, so its small text is sharp.
-    const still = rise === 1 && Math.abs(ry) < 0.05;
+    // At rest it's on whole pixels and no longer a layer of its own, so its small text is sharp.
+    const still = rise === 1 && (aside === 0 || aside === 1);
     phone.style.willChange = still ? 'auto' : 'transform';
     phone.style.transform = still
       ? `translate(${Math.round(x)}px, 0)`
-      : `perspective(1800px) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(1 + (1 - rise) * 0.22).toFixed(4)})`;
+      : `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(1 + (1 - rise) * 0.15).toFixed(4)})`;
     card.style.setProperty('--word', String(1 - smooth(between(now, 0.4, 0.8))));
     card.style.setProperty('--wash', String(1 - smooth(between(now, 0.5, 1))));
     card.style.setProperty('--text', String(smooth(between(now, 0.75, 0.95))));
     if (at === app.at) return;
     app.at = at;
+    if (app.used) {
+      freeze(app);
+      app.used = false;
+    }
     steps.forEach((s, k) => {
       s.classList.toggle('is-on', k === Math.max(at - 1, 0));
       s.classList.toggle('is-past', k < at - 1);
@@ -239,12 +265,7 @@ export function mountApps() {
       f.focus({ preventScroll: true });
       if (el.matches('input, textarea')) (el as HTMLElement).focus({ preventScroll: true });
     });
-    phone.addEventListener('pointerleave', () => {
-      const f = chan.querySelector('iframe');
-      if (!f || isTouch()) return;
-      phone.classList.remove('is-in-use');
-      thaw(f, false);
-    });
+    phone.addEventListener('pointerleave', () => !isTouch() && freeze(app));
     // Tabbing to a link in a step that isn't showing scrolls to it.
     steps.forEach((step, k) =>
       step.addEventListener('focusin', () => {

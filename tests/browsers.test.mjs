@@ -215,6 +215,52 @@ describe('engines', { concurrency: true }, () => {
         await page.close();
       });
 
+      test('after someone has used an app, scrolling on picks its story up again', async () => {
+        // What is really on show in the app, not just somewhere under it.
+        const showing = (page, href, words) =>
+          page.waitForFunction(([href, words]) => {
+            const f = document.querySelector(`[data-app="${href}"] .is-live iframe`);
+            const doc = f?.contentDocument;
+            const el = doc && [...doc.querySelectorAll('h1, [role="heading"], div, span')].filter((e) => e.textContent.trim() === words && !e.children.length).find((e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && e.getBoundingClientRect().width);
+            if (!el) return false;
+            const was = f.inert;
+            f.inert = false;
+            void f.offsetWidth;
+            const b = el.getBoundingClientRect();
+            const hit = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+            f.inert = was;
+            return !!hit && (el.contains(hit) || hit.contains(el));
+          }, [href, words]);
+        const page = await open('/en/');
+        const use = async (href, target) => {
+          const phone = page.locator(`[data-app="${href}"] .phone`);
+          await page.waitForTimeout(900); // it settles
+          await phone.click({ position: { x: 90, y: 6 } }); // thaws it, by its edge so nothing in the app is pressed
+          await target(phone.frameLocator('iframe'));
+        };
+        // Left in the middle of a workout.
+        await toStep(page, 0, 1);
+        await page.locator('[data-app="/demos/powdr/"] .is-live').waitFor();
+        await use('/demos/powdr/', async (app) => {
+          await app.getByRole('button', { name: /^(start|do it today)/i }).first().click();
+          await app.getByText('Warm up', { exact: true }).last().waitFor();
+        });
+        await toStep(page, 0, 3);
+        await showing(page, '/demos/powdr/', 'Your plan');
+        // Left with a purchase half typed, which would ask before closing.
+        await toStep(page, 1, 2);
+        await page.locator('[data-app="/demos/budget-app/"] .is-live').waitFor();
+        await showing(page, '/demos/budget-app/', 'Add to Checking');
+        await use('/demos/budget-app/', (app) => app.getByRole('button', { name: '7', exact: true }).click());
+        await toStep(page, 1, 3);
+        await showing(page, '/demos/budget-app/', 'Retirement fund');
+        // Left on another tab: no need to start over.
+        await use('/demos/budget-app/', (app) => app.getByTestId('tab-settings').click());
+        await toStep(page, 1, 4);
+        await showing(page, '/demos/budget-app/', 'Transactions');
+        await page.close();
+      });
+
       test('with reduced motion the phone apps stand side by side', async () => {
         const page = await open('/en/', { reducedMotion: 'reduce' });
         await page.$eval('#apps', (e) => e.scrollIntoView({ behavior: 'instant' }));
