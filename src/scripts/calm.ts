@@ -10,6 +10,24 @@ let listening = false;
 let busy = false;
 let timer = 0;
 
+// Not on import: Work.astro loads the TV's script at build time too.
+const listen = () => {
+  if (!listening) addEventListener('scroll', () => (moved = performance.now()), { passive: true });
+  listening = true;
+};
+
+/** Runs `then` once the page is still, or after `late` ms of scrolling without a stop. */
+export function onceStill(then: () => void, late = 2500) {
+  listen();
+  const from = performance.now();
+  const look = () => {
+    const now = performance.now();
+    if (now - moved >= STILL_MS || now - from >= late) then();
+    else setTimeout(look, 50);
+  };
+  look();
+}
+
 const next = () => {
   clearTimeout(timer);
   if (busy || !jobs.length) return;
@@ -31,9 +49,7 @@ const next = () => {
 /** Runs `start` once the page is still, or after `late` ms of scrolling without a stop. It resolves
  *  when what it started has loaded. */
 export function whenCalm(start: Job['start'], late = 2500) {
-  // Not on import: Work.astro loads the TV's script at build time too.
-  if (!listening) addEventListener('scroll', () => (moved = performance.now()), { passive: true });
-  listening = true;
+  listen();
   jobs.push({ start, late, from: performance.now() });
   next();
 }

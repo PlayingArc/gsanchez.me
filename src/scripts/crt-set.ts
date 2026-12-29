@@ -8,7 +8,7 @@
 // On narrow screens there is no set: each channel is a poster in a carousel you swipe (crt.css),
 // its demo laid out for a phone, and stepping inside grows the demo out of the poster.
 
-import { loaded, whenCalm, whenSettled } from './calm';
+import { loaded, onceStill, whenCalm, whenSettled } from './calm';
 import { DASH_W, DASH_H } from './dashboards';
 import { scramble } from './scramble';
 import { isTouch } from './touch';
@@ -25,9 +25,6 @@ export const CRT = {
   source: 'https://sketchfab.com/3d-models/ibm-pcjr-4863-computer-freepolyorg-1c3c3cd0643d44d49a1771048da74c62',
   image: [1200, 1282] as const,
   screen: { left: 12.9, top: 5.9, width: 75.8, height: 52.3, radius: '6% / 8%' },
-  /** The tube's bend (scripts/crt-curve-map.mjs): a displacement map, the largest shift it holds as
-   *  a fraction of the screen's width, and how far each gun (red, green, blue) lands along it. */
-  curve: { map: '/tv/ibm-pcjr-curve.png', scale: 0.1, guns: [1.012, 1, 0.988] as const },
   keys: [
     { left: 56.25, top: 64.7, width: 3.4, height: 3.1 },
     { left: 62.1, top: 64.7, width: 3.4, height: 3.1 },
@@ -86,32 +83,9 @@ export function mountCrt() {
       box.style.setProperty('--lw', `${lw}px`);
       box.style.setProperty('--lk', String(w / lw));
       box.style.setProperty('--lh', `${(h * lw) / w}px`);
-      if (!poster) bend(w, h);
     }
   });
   [screen, ...slots].forEach((el) => fit.observe(el));
-
-  // The filter works in the screen's pixels, so it's sized to it. It stays off until its map has
-  // loaded: a browser that won't fetch it keeps the flat picture instead of losing it.
-  const curve = document.querySelector<SVGFilterElement>('#crt-curve');
-  const bend = (w: number, h: number) => {
-    if (!curve) return;
-    for (const el of [curve, curve.querySelector('feImage')!]) {
-      el.setAttribute('width', String(w));
-      el.setAttribute('height', String(h));
-    }
-    curve.querySelectorAll('feDisplacementMap').forEach((d, i) => d.setAttribute('scale', String(w * CRT.curve.scale * CRT.curve.guns[i])));
-    curve.querySelector('feGaussianBlur')!.setAttribute('stdDeviation', String(Math.max(2, w / 220)));
-  };
-  const curveIt = () => {
-    const map = new Image();
-    map.src = CRT.curve.map;
-    curve?.querySelector('feImage')!.setAttribute('href', CRT.curve.map);
-    map.decode().then(
-      () => crt.classList.add('is-curved'),
-      () => {},
-    );
-  };
 
   // Hovering the screen with a mouse lets you try the live demo; leaving puts it back.
   let mouseOver = false;
@@ -355,23 +329,35 @@ export function mountCrt() {
     (entries) => {
       if (!entries.some((e) => e.isIntersecting) || crt.classList.contains('is-on')) return;
       crt.classList.add('is-on');
-      setTimeout(() => current < 0 && tune(first()), reduced() || strip.matches ? 0 : 1300);
+      // It tunes in once the page is still: a demo's first picture is a lot to draw in the middle of a scroll.
+      setTimeout(() => onceStill(() => current < 0 && tune(first())), reduced() || strip.matches ? 0 : 1300);
     },
     { threshold: 0.35 },
   );
   // Out of sight, the set's demos are kept from being drawn (crt.css).
-  new IntersectionObserver(([e]) => stage.classList.toggle('is-away', !e.isIntersecting), { rootMargin: '60%' }).observe(stage);
+  // Coming near, the first one is drawn once behind the dark screen while the page is still: its first
+  // picture is a lot of work, and would hold up the scroll if it waited for the set to power on.
+  new IntersectionObserver(
+    ([e]) => {
+      stage.classList.toggle('is-away', !e.isIntersecting);
+      if (e.isIntersecting) onceStill(() => crt.classList.add('is-primed'), Infinity);
+    },
+    { rootMargin: '150%' },
+  ).observe(stage);
 
-  // As the set comes near: its curve, and the first demo, so it's already playing when the set powers on.
+  // As the set comes near: its pictures, and the first demo, so it's already playing when the set powers on.
   const warmUp = () => {
     near.disconnect();
-    if (!strip.matches) curveIt();
+    if (!strip.matches)
+      crt.querySelectorAll('img').forEach((img) => {
+        img.loading = 'eager';
+        img.decode().catch(() => {});
+      });
     whenCalm(() => (current < 0 ? goLive(chans[first()]) : undefined), strip.matches ? Infinity : undefined);
   };
   const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && warmUp(), { rootMargin: '120%' });
   near.observe(stage);
   whenSettled(warmUp);
-  strip.addEventListener('change', () => !strip.matches && !crt.classList.contains('is-curved') && curveIt());
 
   seen.observe(crt);
   slots.forEach((el) => seen.observe(el));

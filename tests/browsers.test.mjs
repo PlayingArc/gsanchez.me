@@ -83,6 +83,26 @@ describe('engines', { concurrency: true }, () => {
         await page.close();
       });
 
+      // Each filter ran again on every frame its picture moved: 20 fps as the set came on, on a fast desktop.
+      test('nothing on the TV is drawn through a filter, not even while it tunes', async () => {
+        const page = await open('/en/');
+        await page.evaluate(() => {
+          window.filtered = new Set();
+          const look = () => {
+            for (const e of document.querySelectorAll('.crt__screen, .crt__ch, .crt__live, .crt__dash, .crt__bars, .crt__snow'))
+              if (getComputedStyle(e).filter !== 'none') window.filtered.add(e.className);
+            requestAnimationFrame(look);
+          };
+          look();
+        });
+        await toTv(page);
+        await page.click('.pager__tick[data-crt-go="1"]');
+        await page.waitForSelector('[data-crt-ch="1"].is-live');
+        await page.waitForTimeout(500);
+        assert.deepEqual(await page.evaluate(() => [...window.filtered]), []);
+        await page.close();
+      });
+
       test('a link to a section lands on its heading, just below the header', async () => {
         for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
           const page = await open('/en/', { viewport, reducedMotion: 'reduce' });

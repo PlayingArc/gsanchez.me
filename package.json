@@ -17,7 +17,6 @@
     "cf:dev": "astro build && wrangler dev",
     "og:images": "node scripts/og-images.mjs",
     "resume": "node scripts/resume-pdf.mjs",
-    "crt:curve": "node scripts/crt-curve-map.mjs",
     "fonts:google": "node scripts/self-host-fonts.mjs"
   },
   "dependencies": {
