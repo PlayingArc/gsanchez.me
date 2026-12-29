@@ -8,6 +8,7 @@
 // On narrow screens there is no set: each channel is a poster in a carousel you swipe (crt.css),
 // its demo laid out for a phone, and stepping inside grows the demo out of the poster.
 
+import { loaded, whenCalm, whenSettled } from './calm';
 import { DASH_W, DASH_H } from './dashboards';
 import { scramble } from './scramble';
 import { isTouch } from './touch';
@@ -102,12 +103,15 @@ export function mountCrt() {
     curve.querySelectorAll('feDisplacementMap').forEach((d, i) => d.setAttribute('scale', String(w * CRT.curve.scale * CRT.curve.guns[i])));
     curve.querySelector('feGaussianBlur')!.setAttribute('stdDeviation', String(Math.max(2, w / 220)));
   };
-  const map = new Image();
-  map.src = CRT.curve.map;
-  map.decode().then(
-    () => crt.classList.add('is-curved'),
-    () => {},
-  );
+  const curveIt = () => {
+    const map = new Image();
+    map.src = CRT.curve.map;
+    curve?.querySelector('feImage')!.setAttribute('href', CRT.curve.map);
+    map.decode().then(
+      () => crt.classList.add('is-curved'),
+      () => {},
+    );
+  };
 
   // Hovering the screen with a mouse lets you try the live demo; leaving puts it back.
   let mouseOver = false;
@@ -209,6 +213,7 @@ export function mountCrt() {
       say();
     });
     c.append(f);
+    return loaded(f);
   };
 
   const land = (i: number) => {
@@ -229,7 +234,7 @@ export function mountCrt() {
     say();
     // The next poster peeks in: have its demo playing by the time it's swiped to.
     clearTimeout(nextTimer);
-    if (strip.matches && chans[i + 1]) nextTimer = window.setTimeout(() => goLive(chans[i + 1]), 900);
+    if (strip.matches && chans[i + 1]) nextTimer = window.setTimeout(() => whenCalm(() => goLive(chans[i + 1]), Infinity), 900);
   };
 
   // The carousel. Its scroll position is the channel: swiping, the ticks and the keys all scroll
@@ -354,6 +359,20 @@ export function mountCrt() {
     },
     { threshold: 0.35 },
   );
+  // Out of sight, the set's demos are kept from being drawn (crt.css).
+  new IntersectionObserver(([e]) => stage.classList.toggle('is-away', !e.isIntersecting), { rootMargin: '60%' }).observe(stage);
+
+  // As the set comes near: its curve, and the first demo, so it's already playing when the set powers on.
+  const warmUp = () => {
+    near.disconnect();
+    if (!strip.matches) curveIt();
+    whenCalm(() => (current < 0 ? goLive(chans[first()]) : undefined), strip.matches ? Infinity : undefined);
+  };
+  const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && warmUp(), { rootMargin: '120%' });
+  near.observe(stage);
+  whenSettled(warmUp);
+  strip.addEventListener('change', () => !strip.matches && !crt.classList.contains('is-curved') && curveIt());
+
   seen.observe(crt);
   slots.forEach((el) => seen.observe(el));
 
@@ -431,7 +450,13 @@ export function onSet(doc: Document, on = true, css = '') {
 export function ownHistory(win: Window | null) {
   if (!win) return;
   const { history: h, location: at } = win;
-  const replace = h.replaceState.bind(h);
+  const own = h.replaceState.bind(h);
+  // A page on its way out refuses this, and it isn't worth an error then.
+  const replace: History['replaceState'] = (...entry) => {
+    try {
+      own(...entry);
+    } catch {}
+  };
   const been = [{ state: h.state, url: at.href }];
   let i = 0;
   const put = (k: number, state: unknown, url?: string | URL | null) => {

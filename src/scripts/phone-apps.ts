@@ -1,6 +1,7 @@
 // The phone apps (Apps.astro): the real apps, built for the browser, live in an iPhone on wide
 // screens and on posters on phones. On a computer the page tells each one's story as you scroll. Shares how a demo plays and opens with the TV (crt-set.ts).
 
+import { loaded, whenCalm, whenSettled } from './calm';
 import { comeOut, grow, onSet, ownHistory, thaw } from './crt-set';
 import { isTouch } from './touch';
 
@@ -44,6 +45,8 @@ export function mountApps() {
     glass: card.querySelector<HTMLElement>('.phone__glass')!,
     phone: card.querySelector<HTMLElement>('.phone')!,
     steps: [...card.querySelectorAll<HTMLElement>('.app__step')],
+    top: 0, // where its screen is pinned
+    asked: false, // its app is on its way
     at: -1, // the step on show
     used: false, // someone has clicked into the app: the story leaves it alone until its next step
     lost: false, // they left it somewhere the story can't lead on from, like a workout or an open form
@@ -97,11 +100,18 @@ export function mountApps() {
     return f;
   };
   const play = (app: (typeof apps)[number]) => {
-    app.frame ??= load(app, () => {
-      app.chan.classList.add('is-live');
-      tintBar(app);
-      visit(app);
-    });
+    if (app.asked) return;
+    app.asked = true;
+    whenCalm(() =>
+      loaded(
+        (app.frame = load(app, () => {
+          app.chan.classList.add('is-live');
+          tintBar(app);
+          visit(app);
+        })),
+      ),
+      strip.matches ? Infinity : undefined, // a poster has its picture to show, so there it never cuts in on a scroll
+    );
   };
 
   // Until someone clicks it, the app can't take the focus or scroll to its own things: from in there the
@@ -228,8 +238,7 @@ export function mountApps() {
     let moving = false;
     apps.forEach((app, i) => {
       const r = app.card.getBoundingClientRect();
-      const header = parseFloat(getComputedStyle(app.card.querySelector('.app__pin')!).top) || 0;
-      const goal = Math.min(Math.max((header - r.top) / (innerHeight * STEP_VH), 0), 5);
+      const goal = Math.min(Math.max((app.top - r.top) / (innerHeight * STEP_VH), 0), 5);
       const off = r.top > innerHeight || r.bottom < 0;
       if (Number.isNaN(app.now) || off || Math.abs(goal - app.now) < 0.001) {
         if (app.now === goal) return;
@@ -248,6 +257,7 @@ export function mountApps() {
     for (const app of apps) {
       app.now = NaN;
       app.at = -1;
+      app.top = parseFloat(getComputedStyle(app.card.querySelector('.app__pin')!).top) || 0;
       if (!scrolly.matches) app.phone.style.transform = app.phone.style.willChange = '';
     }
     follow();
@@ -261,10 +271,17 @@ export function mountApps() {
     (entries) =>
       entries.forEach((e) => {
         const app = apps.find((a) => a.card === e.target)!;
-        if (e.isIntersecting) play(app);
+        if (e.isIntersecting && !strip.matches) play(app);
       }),
-    { rootMargin: '100%' },
+    { rootMargin: '200%' },
   );
+  // On a phone, only the poster in front: until then its picture stands in for the app.
+  const inFront = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.isIntersecting && strip.matches && play(apps.find((a) => a.card === e.target)!)),
+    { threshold: 0.6 },
+  );
+  whenSettled(() => apps.forEach(play));
+  const away = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-away', !e.isIntersecting)), { rootMargin: '60%' });
   const seen = new Set<Element>();
   const inView = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))));
   setInterval(() => apps.forEach((a) => seen.has(a.card) && !document.hidden && tintBar(a)), 250);
@@ -275,11 +292,22 @@ export function mountApps() {
       if (doc?.head) onSet(doc, true, css());
     }),
   );
+  // Between the posters and the iPhones, what counts as near changes.
+  strip.addEventListener('change', () =>
+    apps.forEach(({ card }) => {
+      for (const io of [near, inFront]) {
+        io.unobserve(card);
+        io.observe(card); // which reports where it is now
+      }
+    }),
+  );
 
   for (const app of apps) {
     const { card, chan, href } = app;
     fit.observe(chan);
     near.observe(card);
+    away.observe(card);
+    inFront.observe(card);
     inView.observe(card);
     // The app is frozen until it's clicked, so a wheel over it scrolls the page; that click counts in the
     // app too. It's frozen again when the mouse leaves.

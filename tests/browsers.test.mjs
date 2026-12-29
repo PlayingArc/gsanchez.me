@@ -45,7 +45,7 @@ describe('engines', { concurrency: true }, () => {
       const open = async (path, options = {}) => {
         const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
         page.setDefaultTimeout(15000);
-        page.on('pageerror', (e) => problems.push(`${path}: ${e.message}`));
+        page.on('pageerror', (e) => problems.push(`${path}: ${e.message} ${e.stack ?? ''}`));
         page.on('console', (m) => /content.security.policy/i.test(m.text()) && problems.push(`${path}: ${m.text().slice(0, 300)}`));
         await page.goto(base + path);
         return page;
@@ -331,6 +331,24 @@ describe('engines', { concurrency: true }, () => {
         await page.close();
       });
 
+      test('the demos start before they are scrolled to on a computer, and only once in front on a phone', async () => {
+        const page = await open('/en/');
+        // Nobody touches the page: they get going by themselves, out of sight.
+        await page.waitForFunction(() => document.querySelectorAll('[data-crt] .is-live, [data-app] .is-live').length === 3);
+        assert.equal(await page.evaluate(() => scrollY), 0);
+        await page.close();
+        const small = await open('/en/', phone);
+        const apps = small.locator('[data-app]');
+        await small.waitForTimeout(2500);
+        assert.equal(await small.locator('iframe').count(), 0, 'a phone loads none it may not get to');
+        await small.$eval('[data-apps]', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await apps.nth(0).locator('.is-live').waitFor();
+        assert.equal(await apps.nth(1).locator('iframe').count(), 0, 'the one peeking in shows its picture');
+        await small.$eval('[data-apps]', (e) => e.scrollBy({ left: e.scrollWidth, behavior: 'smooth' }));
+        await apps.nth(1).locator('.is-live').waitFor();
+        await small.close();
+      });
+
       test('the channels move between the posters and the TV as the window crosses over', async () => {
         const page = await open('/en/', phone);
         await toPosters(page);
@@ -362,21 +380,25 @@ describe('engines', { concurrency: true }, () => {
         await page.waitForTimeout(1200);
         const count = () =>
           page.evaluate(async () => {
-            const n = { fillText: 0, drawImage: 0 };
-            const proto = CanvasRenderingContext2D.prototype;
-            const own = { fillText: proto.fillText, drawImage: proto.drawImage };
-            for (const k in own) proto[k] = function (...a) { n[k]++; return own[k].apply(this, a); };
+            // Its cells are drawn by WebGL, or one by one where that isn't on a real graphics card.
+            const n = { fillText: 0, drawImage: 0, drawArrays: 0 };
+            const undo = [];
+            for (const [proto, k] of [[CanvasRenderingContext2D.prototype, 'fillText'], [CanvasRenderingContext2D.prototype, 'drawImage'], [WebGLRenderingContext.prototype, 'drawArrays']]) {
+              const own = proto[k];
+              proto[k] = function (...a) { n[k]++; return own.apply(this, a); };
+              undo.push(() => (proto[k] = own));
+            }
             await new Promise((r) => setTimeout(r, 800));
-            Object.assign(proto, own);
-            return n;
+            undo.forEach((f) => f());
+            return { text: n.fillText, cells: n.drawImage + n.drawArrays };
           });
         const running = await count();
-        assert.ok(running.drawImage > 0, 'the hero field is moving');
-        assert.equal(running.fillText, 0, 'text is set once, in the atlas');
+        assert.ok(running.cells > 0, 'the hero field is moving');
+        assert.equal(running.text, 0, 'text is set once, in the atlas');
         await page.$eval('#about', (e) => e.scrollIntoView({ behavior: 'instant' }));
         // The browser reports the field covered in its own time, longer on a busy machine: give it a few looks.
         let drawn;
-        for (let i = 0; i < 5 && drawn !== 0; i++) drawn = (await count()).drawImage;
+        for (let i = 0; i < 5 && drawn !== 0; i++) drawn = (await count()).cells;
         assert.equal(drawn, 0, 'nothing drawn under the header');
         await page.close();
       });

@@ -129,7 +129,7 @@
 .crt__ch { position: absolute; inset: 0; transition: transform 0.2s, filter 0.2s; }
 .crt__ch[hidden] { display: none; }
 /* CH 01 is served on air for a page without JavaScript; with it, the set warms up first. */
-.js .crt:not(.has-signal) .crt__ch { display: none; }
+.js .crt:not(.has-signal) .crt__ch { visibility: hidden; } /* laid out, as the first demo starts early */
 .crt__dash { position: absolute; inset: 0; filter: saturate(1.15) contrast(1.06) brightness(1.03) blur(0.25px); }
 .crt__dash .dash {
   transform: translate(var(--ox, 0), var(--oy, 0)) scale(var(--k, 1));
@@ -153,6 +153,8 @@
   transition: opacity 0.5s;
 }
 .crt__ch.is-live .crt__live { opacity: 1; }
+/* Off screen a demo keeps running, but the browser needn't go through its layers on every frame of the page. */
+.is-away .crt__ch:not(.is-inside) .crt__live { visibility: hidden; }
 .crt__ch.is-live .crt__dash { visibility: hidden; transition: visibility 0s 0.5s; }
 /* On touch there's no hover to play with, and a tiny scrolling page would trap the
    finger: the demo still plays, but a tap on it steps inside. */
