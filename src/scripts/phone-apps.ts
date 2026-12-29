@@ -1,7 +1,7 @@
 // The phone apps (Apps.astro): the real apps, built for the browser, live in an iPhone on wide
 // screens and on posters on phones. On a computer the page tells each one's story as you scroll. Shares how a demo plays and opens with the TV (crt-set.ts).
 
-import { comeOut, grow, onSet, thaw } from './crt-set';
+import { comeOut, grow, onSet, ownHistory, thaw } from './crt-set';
 import { isTouch } from './touch';
 
 const SCREEN_W = 393; // an iPhone's
@@ -88,6 +88,7 @@ export function mountApps() {
     f.src = import.meta.env.DEV ? `${app.href}index.html` : app.href; // astro dev doesn't serve a folder's index.html
     f.addEventListener('load', () => {
       if (f.contentDocument) onSet(f.contentDocument, true, css());
+      ownHistory(f.contentWindow);
       hush(app, f);
       f.contentDocument?.addEventListener('click', () => f === app.frame && app.used && ahead(app));
       ready(f);

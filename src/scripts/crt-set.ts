@@ -185,6 +185,7 @@ export function mountCrt() {
     f.addEventListener('load', () => {
       const doc = f.contentDocument;
       if (doc) {
+        ownHistory(f.contentWindow);
         onSet(doc);
         // A link out of the demo takes the whole page there, not the little screen.
         doc.addEventListener(
@@ -422,6 +423,39 @@ export function onSet(doc: Document, on = true, css = '') {
     ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}' +
     css;
   doc.head.append(st);
+}
+
+// A page's frames share its Back history, so a demo going back (closing a form it had opened) could take
+// this page back instead: up to where you were before a menu link, or off the site. On the set a demo
+// keeps a history of its own, and the browser's never hears of it. Call it once per document.
+export function ownHistory(win: Window | null) {
+  if (!win) return;
+  const { history: h, location: at } = win;
+  const replace = h.replaceState.bind(h);
+  const been = [{ state: h.state, url: at.href }];
+  let i = 0;
+  const put = (k: number, state: unknown, url?: string | URL | null) => {
+    replace(state, '', url);
+    i = k;
+    been.splice(k, 1, { state: h.state, url: at.href });
+  };
+  h.replaceState = (state, _, url) => put(i, state, url);
+  h.pushState = (state, _, url) => {
+    been.length = i + 1; // going somewhere new drops what was ahead
+    put(i + 1, state, url);
+  };
+  // Later, as the browser does it.
+  h.go = (n = 0) =>
+    void win.setTimeout(() => {
+      const to = been[i + n];
+      if (!n || !to) return;
+      i += n;
+      replace(to.state, '', to.url);
+      const Pop = (win as Window & typeof globalThis).PopStateEvent;
+      win.dispatchEvent(new Pop('popstate', { state: to.state }));
+    });
+  h.back = () => h.go(-1);
+  h.forward = () => h.go(1);
 }
 
 // Step inside. The set switches off to a dot, then the whole viewport switches on as the

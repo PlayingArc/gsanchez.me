@@ -276,6 +276,39 @@ describe('engines', { concurrency: true }, () => {
         await page.close();
       });
 
+      test('a demo going back in its own history leaves the page where it is', async () => {
+        const page = await open('/en/');
+        // Come in by the menu, so the page has somewhere to go back to: its top.
+        await page.locator('header a[href$="#apps"]').first().click();
+        await page.waitForFunction(() => location.hash === '#apps' && scrollY > 1000);
+        await page.waitForTimeout(1500);
+        await page.evaluate(() => {
+          window.moved = 0;
+          addEventListener('popstate', () => window.moved++);
+        });
+        const app = page.locator('[data-app="/demos/budget-app/"]');
+        const to = (step) =>
+          app.evaluate((el, k) => scrollTo({ top: scrollY + el.getBoundingClientRect().top + innerHeight * 0.68 * k, behavior: 'instant' }), step);
+        const frame = app.frameLocator('iframe:not(.is-spare)');
+        // Its story opens a form and closes it again, which is a step back in the app.
+        for (let round = 0; round < 3; round++) {
+          await to(2);
+          await frame.locator('[aria-label="Close"]').first().waitFor();
+          await page.waitForTimeout(500);
+          const y = await page.evaluate(() => scrollY);
+          await to(3);
+          await frame.locator('[aria-label="Close"]').first().waitFor({ state: 'detached' });
+          await page.waitForTimeout(500);
+          assert.ok((await page.evaluate(() => scrollY)) > y, 'the page went back up');
+        }
+        assert.equal(await page.evaluate(() => window.moved), 0, 'the page itself went back');
+        assert.ok(page.url().endsWith('#apps'), page.url());
+        // Nor do the demos leave anything behind for the Back button to go through.
+        await page.goBack();
+        assert.ok(page.url().endsWith('/en/'), page.url());
+        await page.close();
+      });
+
       test('with reduced motion the phone apps stand side by side', async () => {
         const page = await open('/en/', { reducedMotion: 'reduce' });
         await page.$eval('#apps', (e) => e.scrollIntoView({ behavior: 'instant' }));
