@@ -1,5 +1,6 @@
 ---
-// The phone apps. On wide screens each plays live in an iPhone; on a phone, a phone in the phone would
+// The phone apps. On wide screens each plays live in an iPhone; on a computer the page tells its story as
+// you scroll, the phone pinned and the app moving from screen to screen (phone-apps.ts). On a phone, a phone in the phone would
 // look odd, so each is a poster in the same carousel the web projects use (crt.css).
 import { site, translate, type Locale } from '../data/site';
 import { longest, titleLines } from '../lib/poster';
@@ -25,6 +26,9 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
     {
       apps.map((p, i) => (
         <article class="panel app" data-app={p.href} style={`--tint:${p.tint};--len:${longest(p.title)}`}>
+          <div class="app__pin">
+          {/* Its name, huge behind the phone as it rises; only while scrolling tells the story. */}
+          <p class="app__word" aria-hidden="true">{titleLines(p.title).map((line) => <span translate="no">{line}</span>)}</p>
           <p class="panel__top mono" aria-hidden="true">
             <span>{no(i)}</span>
             <span>{p.platforms}</span>
@@ -34,7 +38,16 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
             <h3 class="panel__title">
               {titleLines(p.title).map((line) => <span class="panel__line" translate={translate(p.title)}>{line}</span>)}
             </h3>
-            <p class="panel__summary">{p.summary}</p>
+            <div class="app__step">
+              <p class="panel__summary">{p.summary}</p>
+            </div>
+            {p.features.map((f) => (
+              <div class="app__step app__feature">
+                <h4>{f.title}</h4>
+                <p>{f.text}</p>
+              </div>
+            ))}
+            <div class="app__step">
             <dl class="panel__spec">
               <div>
                 <dt class="mono">{t.apps.platforms}</dt>
@@ -59,6 +72,7 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
               </a>
               {p.web && <a href={p.web}>{t.apps.web} →</a>}
             </p>
+            </div>
           </div>
           {/* The iPhone; on a phone, just the poster's screen (phone.css). */}
           <div class="panel__screen phone">
@@ -78,6 +92,8 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
               <span class="phone__island" aria-hidden="true" />
               <span class="phone__home" aria-hidden="true" />
             </span>
+            <span class="phone__hint mono" aria-hidden="true">{t.apps.hint}</span>
+          </div>
           </div>
         </article>
       ))

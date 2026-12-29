@@ -33,7 +33,7 @@ export type Experience = {
 
 // What a TV's screen shows; each one is drawn in src/scripts/dashboards.ts.
 // 'twin' is this site's own channel: a static twin of the page (src/pages/<locale>/twin.astro).
-export type Preview = 'money' | 'tarimas' | 'twin';
+export type Preview = 'budget' | 'money' | 'tarimas' | 'twin';
 
 export type Project = {
   slug: string;
@@ -51,12 +51,14 @@ export type Project = {
 export type App = Omit<Project, 'preview' | 'repo'> & {
   platforms: string;
   web?: string; // the same app's web version, if it has one
+  features: { title: string; text: string }[]; // three, told one by one as you scroll (TOUR in phone-apps.ts)
   shot: string; // a picture of its first screen, until the live one loads (npm run og:images)
   tint: string; // its poster's colour
 };
 
 // Each project's poster colour on phones (Work.astro), taken from the work itself. Ink is set on it.
 export const POSTER: Record<Preview, string> = {
+  budget: '#8fd6b4',
   money: '#c9b8ff',
   tarimas: '#ffc93c',
   twin: '#4de74c',
@@ -112,6 +114,7 @@ type Copy = {
     platforms: string;
     signal: string;
     try: string;
+    hint: string; // on the iPhone, under a mouse
     open: string;
     web: string;
     projects: App[];
@@ -228,6 +231,17 @@ const copy: Record<Locale, Copy> = {
       // picks its static screen in src/scripts/dashboards.ts.
       projects: [
         {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "The web side of my budgeting app, with everything that suits a big screen. You can type transactions straight into a register, import your bank's CSV, OFX or QFX files and match them against what's already there, reconcile an account, and see reports on spending, trends and net worth. It shares one engine with the iOS and Android app, so an edit on one shows on the other within a moment. Free for anyone to self-host. Try it on an invented household, no sign-in.",
+          stack: ['React', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget/',
+          preview: 'budget',
+        },
+        {
           slug: 'money-on-rails',
           title: 'Money on Rails',
           kind: 'Case study',
@@ -267,7 +281,8 @@ const copy: Record<Locale, Copy> = {
       title: 'iOS & Android apps',
       platforms: 'Runs on',
       signal: 'Demo',
-      try: 'Live: use it right on the phone',
+      try: 'Live: click the phone to use it',
+      hint: 'Click to use it',
       open: 'Open full size',
       web: 'Web version',
       projects: [
@@ -281,6 +296,11 @@ const copy: Record<Locale, Copy> = {
           stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
           href: '/demos/powdr/',
           platforms: 'iOS, Android, Garmin',
+          features: [
+            { title: 'Pick a goal', text: 'A move, a lift, a body, or keeping what you have. Powdr lays out the steps to get there and says honestly how long it takes.' },
+            { title: 'It builds your week', text: 'Calisthenics and weights count the same, planned around the days you train. Hold a day and drag it to move it.' },
+            { title: 'Every set counts', text: 'What you log decides your next set, and you can watch your strength change on each exercise.' },
+          ],
           shot: '/apps/powdr.webp',
           tint: '#ff8f66',
         },
@@ -295,6 +315,11 @@ const copy: Record<Locale, Copy> = {
           href: '/demos/budget-app/',
           platforms: 'iOS, Android, web',
           web: '/demos/budget/',
+          features: [
+            { title: 'Record it in seconds', text: 'Type the amount, pick the payee and save. One purchase can be split across several categories.' },
+            { title: 'Every account in one place', text: 'Cash, cards and savings, in step with the web app: an edit on one shows on the other within a moment.' },
+            { title: 'Find any purchase', text: 'Search by payee, category, memo or amount, and swipe a transaction to clear or delete it.' },
+          ],
           shot: '/apps/budget.webp',
           tint: '#8fd6b4',
         },
@@ -421,8 +446,19 @@ const copy: Record<Locale, Copy> = {
       index: 'Índice',
       cols: { no: 'No.', project: 'Proyecto', type: 'Tipo', stack: 'Stack', year: 'Año', link: 'Enlace' },
       stackLabel: 'Stack',
-      // App Tarimas is Spanish-only, so both languages open the same build.
+      // Budget is English-only and App Tarimas Spanish-only, so both languages open the same build.
       projects: [
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            'El lado web de mi app de presupuesto, con todo lo que conviene hacer en una pantalla grande. Puedes escribir movimientos directo en un registro, importar los archivos CSV, OFX o QFX de tu banco y compararlos con lo que ya está, conciliar una cuenta y ver reportes de gastos, tendencias y patrimonio neto. Comparte un mismo motor con la app para iOS y Android, así que un cambio en una aparece en la otra en un momento. Cualquiera puede alojarla gratis. Pruébala con un hogar inventado, sin iniciar sesión; la app está en inglés.',
+          stack: ['React', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget/',
+          preview: 'budget',
+        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -463,7 +499,8 @@ const copy: Record<Locale, Copy> = {
       title: 'Apps para iOS y Android',
       platforms: 'Para',
       signal: 'Demo',
-      try: 'En vivo: úsala en el teléfono',
+      try: 'En vivo: haz clic en el teléfono',
+      hint: 'Haz clic para usarla',
       open: 'Abrir en grande',
       web: 'Versión web',
       // Both are English-only.
@@ -478,6 +515,11 @@ const copy: Record<Locale, Copy> = {
           stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
           href: '/demos/powdr/',
           platforms: 'iOS, Android, Garmin',
+          features: [
+            { title: 'Elige una meta', text: 'Un movimiento, un levantamiento, un físico o conservar lo que tienes. Powdr traza los pasos y te dice con honestidad cuánto tarda.' },
+            { title: 'Arma tu semana', text: 'La calistenia y las pesas cuentan igual, planeadas según los días que entrenas. Mantén presionado un día y arrástralo para moverlo.' },
+            { title: 'Cada serie cuenta', text: 'Lo que registras decide tu siguiente serie, y puedes ver cómo cambia tu fuerza en cada ejercicio.' },
+          ],
           shot: '/apps/powdr.webp',
           tint: '#ff8f66',
         },
@@ -492,6 +534,11 @@ const copy: Record<Locale, Copy> = {
           href: '/demos/budget-app/',
           platforms: 'iOS, Android, web',
           web: '/demos/budget/',
+          features: [
+            { title: 'Regístralo en segundos', text: 'Escribe el monto, elige el comercio y guarda. Una compra se puede dividir entre varias categorías.' },
+            { title: 'Todas tus cuentas juntas', text: 'Efectivo, tarjetas y ahorros, al día con la app web: un cambio en una aparece en la otra en un momento.' },
+            { title: 'Encuentra cualquier compra', text: 'Busca por comercio, categoría, nota o monto, y desliza un movimiento para confirmarlo o borrarlo.' },
+          ],
           shot: '/apps/budget.webp',
           tint: '#8fd6b4',
         },

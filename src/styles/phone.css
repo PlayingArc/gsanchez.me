@@ -3,6 +3,10 @@
    beside an iPhone it runs in. Narrow screens get posters instead (crt.css).
    ------------------------------------------------------------------ */
 
+/* Only the scrolling story (below) has these. */
+.app__pin, .app__step { display: contents; }
+.app__word, .app__feature, .phone__hint { display: none; }
+
 .phone__shot { position: absolute; left: 0; width: 100%; height: auto; }
 .crt__ch.is-live .phone__shot { visibility: hidden; transition: visibility 0s 0.5s; }
 
@@ -61,7 +65,8 @@
 @media (min-width: 961px) and (max-width: 1240px) {
   .apps__stage { align-items: start; }
   .app { grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .phone { --u: calc(min(320px, (var(--screen-h) - var(--header-h) - 60px) * 0.48) / 421); order: -1; }
+  .app .phone { order: -1; }
+  .phone { --u: calc(min(320px, (var(--screen-h) - var(--header-h) - 60px) * 0.48) / 421); }
 }
 
 @media (max-width: 960px) {
@@ -72,3 +77,45 @@
   .phone > .phone__keys, .phone__bar, .phone__island, .phone__home { display: none; }
 }
 @media (hover: none) { .app__try { display: none !important; } }
+
+/* ------------------------------------------------------------------ the story, on a computer */
+/* phone-apps.ts turns it on (is-scrolly) and moves the phone. Each app is a tall track with one screenful
+   pinned in it: the phone rises over the app's name in its poster colour, moves aside, and the steps
+   follow one another next to it. */
+@media (min-width: 961px) {
+  .phone { cursor: pointer; }
+  .phone__hint {
+    display: block; position: absolute; z-index: 2; left: 50%; bottom: calc(110 * var(--u)); translate: -50% 6px;
+    padding: 8px 14px; border-radius: 99px; background: rgb(11 12 11 / 0.86); color: #fff; font-size: 12px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease-out);
+  }
+  .phone:hover:not(.is-in-use) .phone__hint { opacity: 1; translate: -50% 0; }
+
+  .is-scrolly.apps__stage { display: block; margin-inline: calc(-1 * var(--gutter)); }
+  .is-scrolly .app { display: block; height: calc(var(--screen-h) * 4.4); }
+  .is-scrolly .app__pin {
+    display: block; position: sticky; top: var(--header-h); height: calc(var(--screen-h) - var(--header-h)); overflow: clip;
+    background: color-mix(in srgb, var(--tint) calc(var(--wash, 1) * 100%), var(--paper));
+  }
+  .is-scrolly .app__word {
+    display: grid; position: absolute; inset: 0 0 auto; padding-top: 4vh; justify-items: center;
+    font-size: min(calc(92vw / var(--len) / 0.5), calc(var(--screen-h) * 0.44)); font-weight: 800; font-variation-settings: 'wdth' 62; line-height: 0.84; letter-spacing: -0.02em; text-transform: uppercase; white-space: nowrap;
+    opacity: var(--word, 1); transform: translateY(calc((1 - var(--word, 1)) * -8vh));
+  }
+  .is-scrolly .phone {
+    --u: calc(min(400px, (var(--screen-h) - var(--header-h) - 56px) * 0.478) / 421);
+    position: absolute; left: 50%; top: 50%; margin: calc(-440 * var(--u)) 0 0 calc(-210.5 * var(--u));
+  }
+  .is-scrolly .app__text {
+    position: absolute; top: 50%; left: 9vw; width: min(36vw, 500px); translate: 0 -50%; align-items: start; gap: 24px;
+    opacity: var(--text, 0);
+  }
+  .is-scrolly .app:nth-child(even) .app__text { left: auto; right: 9vw; }
+  .is-scrolly .app .panel__title { font-size: clamp(44px, 4.6vw, 80px); }
+  .is-scrolly .app__step { display: grid; grid-area: 2 / 1; gap: 18px; opacity: 0; transform: translateY(36px); pointer-events: none; transition: opacity 0.22s, transform 0.5s var(--ease-out); }
+  .is-scrolly .app__step.is-past { transform: translateY(-36px); }
+  .is-scrolly .app__step.is-on { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0.12s; }
+  .is-scrolly .panel__summary { font-size: 17px; max-width: none; }
+  .app__feature h4 { margin: 0; font-size: clamp(26px, 2.5vw, 42px); font-weight: 650; line-height: 1.05; letter-spacing: -0.02em; }
+  .app__feature p { font-size: clamp(17px, 1.35vw, 21px); color: var(--soft); max-width: 34ch; }
+}

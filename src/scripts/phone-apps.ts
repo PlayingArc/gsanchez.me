@@ -1,5 +1,5 @@
 // The phone apps (Apps.astro): the real apps, built for the browser, live in an iPhone on wide
-// screens and on posters on phones. Shares how a demo plays and opens with the TV (crt-set.ts).
+// screens and on posters on phones. On a computer the page tells each one's story as you scroll. Shares how a demo plays and opens with the TV (crt-set.ts).
 
 import { comeOut, grow, onSet, thaw } from './crt-set';
 import { isTouch } from './touch';
@@ -7,8 +7,28 @@ import { isTouch } from './touch';
 const SCREEN_W = 393; // an iPhone's
 // In here the demo's own note and way back aren't needed. The app is told the home indicator's height the
 // way a browser tells it, through react-native-safe-area-context's probe.
-const CSS = ' .demo-note{display:none!important}';
+const CSS = ' .demo-note{display:none!important} [role="tab"]:focus-visible{outline:0!important;box-shadow:none!important}';
 const HOME = ' body>div[style*="safe-area-inset"]{padding-bottom:26px!important}';
+
+// Where the app goes at each step of its story (its name, the summary, three features, the details): a tab's
+// test id or its words.
+const TOUR: Record<string, string[]> = {
+  '/demos/powdr/': ['Today', 'Today', 'Goal', 'Plan', 'Progress', 'Today'],
+  '/demos/budget-app/': ['tab-index', 'tab-index', 'add-transaction', 'tab-accounts', 'tab-transactions', 'tab-index'],
+};
+const STEP_VH = 0.68; // how much scrolling a step takes, in screens; the track in phone.css is 1 + 5 × this
+
+/** A mouse press, start to end: the apps' controls listen to different parts of it. */
+function press(el: Element, x = 0, y = 0) {
+  const init = { bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y };
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
+    el.dispatchEvent(type.startsWith('pointer') ? new PointerEvent(type, { ...init, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(type, init));
+}
+
+const clamp = (v: number) => Math.min(Math.max(v, 0), 1);
+const between = (v: number, from: number, to: number) => clamp((v - from) / (to - from));
+const ease = (v: number) => 1 - (1 - v) ** 3;
+const smooth = (v: number) => v * v * (3 - 2 * v);
 
 export function mountApps() {
   const stage = document.querySelector<HTMLElement>('[data-apps]');
@@ -21,6 +41,11 @@ export function mountApps() {
     href: card.dataset.app!,
     chan: card.querySelector<HTMLElement>('[data-app-screen]')!,
     glass: card.querySelector<HTMLElement>('.phone__glass')!,
+    phone: card.querySelector<HTMLElement>('.phone')!,
+    steps: [...card.querySelectorAll<HTMLElement>('.app__step')],
+    at: -1, // the step on show
+    used: false, // someone has taken over the app, so scrolling leaves it alone
+    now: NaN, // how far the story has got, in steps, following the scroll
   }));
 
   const fit = new ResizeObserver((entries) => {
@@ -56,16 +81,121 @@ export function mountApps() {
     f.className = 'crt__live';
     // As on the TV: out of the Tab order until a mouse is over it. Keyboards and screen readers have the link.
     f.tabIndex = -1;
-    f.inert = !isTouch() && !card.querySelector('.phone:hover');
+    f.inert = !isTouch();
     f.title = card.querySelector('.panel__title')!.textContent!.trim();
     f.src = import.meta.env.DEV ? `${href}index.html` : href; // astro dev doesn't serve a folder's index.html
     f.addEventListener('load', () => {
       if (f.contentDocument) onSet(f.contentDocument, true, css());
+      hush(app, f);
       chan.classList.add('is-live');
       tintBar(app);
+      visit(app);
     });
     chan.append(f);
   };
+
+  // Until someone clicks it, the app can't take the focus or scroll to its own things: from in there the
+  // browser would scroll this page to the phone, and the page's scroll keys would stop working.
+  const hush = (app: (typeof apps)[number], f: HTMLIFrameElement) => {
+    const proto = (f.contentWindow as (Window & typeof globalThis) | null)?.HTMLElement.prototype;
+    if (!proto) return;
+    for (const name of ['focus', 'scrollIntoView'] as const) {
+      const own = proto[name];
+      proto[name] = function (this: HTMLElement, arg?: any) {
+        if (app.used) own.call(this, arg);
+      };
+    }
+  };
+
+  // Takes the app to the screen its story is on.
+  const visit = (app: (typeof apps)[number]) => {
+    const { chan, href } = app;
+    const doc = chan.querySelector('iframe')?.contentDocument;
+    if (!scrolly.matches || app.used || app.at < 0 || !doc || !chan.classList.contains('is-live')) return;
+    const step = app.at;
+    const to = TOUR[href]?.[step];
+    if (!to) return;
+    const sheet = doc.querySelector('[aria-label="Close"]');
+    if (sheet) press(sheet);
+    // An app that has only just loaded may not have drawn its tabs yet.
+    const go = (tries: number) => {
+      if (app.used || app.at !== step) return;
+      const el = doc.querySelector(`[data-testid="${to}"]`) ?? [...doc.querySelectorAll('[role="tab"]')].find((e) => e.textContent?.trim() === to);
+      if (!el) return void (tries && setTimeout(go, 250, tries - 1));
+      press(el);
+    };
+    setTimeout(go, sheet ? 350 : 0, 40);
+  };
+
+  // The story: the phone rises over the app's name, tilted back, settles beside the text, and turns a
+  // little as each step changes.
+  const scrolly = matchMedia('(min-width: 961px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const draw = (app: (typeof apps)[number], i: number) => {
+    const { card, phone, steps, now } = app;
+    const side = i % 2 ? -1 : 1;
+    const rise = ease(between(now, 0, 0.75));
+    const aside = smooth(between(now, 0.5, 0.95));
+    const past = now + 0.35; // a step gives way a little before the next one is centred
+    const at = Math.min(Math.max(Math.floor(past), 0), steps.length);
+    const turn = at >= 1 && now > 1.2 ? Math.max(0, 1 - Math.abs(past - Math.round(past)) / 0.3) * (Math.round(past) >= 2 && Math.round(past) <= steps.length ? 1 : 0) : 0;
+    const y = (1 - rise) * innerHeight * 0.62;
+    const x = side * aside * Math.min(innerWidth * 0.21, 420);
+    const rx = (1 - rise) * 42;
+    const ry = -side * (Math.sin(aside * Math.PI) * 22 + smooth(turn) * 16);
+    // At rest it's flat, on whole pixels and no longer a layer of its own, so its small text is sharp.
+    const still = rise === 1 && Math.abs(ry) < 0.05;
+    phone.style.willChange = still ? 'auto' : 'transform';
+    phone.style.transform = still
+      ? `translate(${Math.round(x)}px, 0)`
+      : `perspective(1800px) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${(1 + (1 - rise) * 0.22).toFixed(4)})`;
+    card.style.setProperty('--word', String(1 - smooth(between(now, 0.4, 0.8))));
+    card.style.setProperty('--wash', String(1 - smooth(between(now, 0.5, 1))));
+    card.style.setProperty('--text', String(smooth(between(now, 0.75, 0.95))));
+    if (at === app.at) return;
+    app.at = at;
+    steps.forEach((s, k) => {
+      s.classList.toggle('is-on', k === Math.max(at - 1, 0));
+      s.classList.toggle('is-past', k < at - 1);
+    });
+    visit(app);
+  };
+
+  // Follows the scroll a touch behind it, so a mouse wheel's jumps come out smooth.
+  let frame = 0;
+  const follow = () => {
+    frame = 0;
+    if (!scrolly.matches) return;
+    let moving = false;
+    apps.forEach((app, i) => {
+      const r = app.card.getBoundingClientRect();
+      const header = parseFloat(getComputedStyle(app.card.querySelector('.app__pin')!).top) || 0;
+      const goal = Math.min(Math.max((header - r.top) / (innerHeight * STEP_VH), 0), 5);
+      const off = r.top > innerHeight || r.bottom < 0;
+      if (Number.isNaN(app.now) || off || Math.abs(goal - app.now) < 0.001) {
+        if (app.now === goal) return;
+        app.now = goal;
+      } else {
+        app.now += (goal - app.now) * 0.16;
+        moving = true;
+      }
+      draw(app, i);
+    });
+    if (moving) queue();
+  };
+  const queue = () => (frame ||= requestAnimationFrame(follow));
+  const setStory = () => {
+    stage.classList.toggle('is-scrolly', scrolly.matches);
+    for (const app of apps) {
+      app.now = NaN;
+      app.at = -1;
+      if (!scrolly.matches) app.phone.style.transform = app.phone.style.willChange = '';
+    }
+    follow();
+  };
+  scrolly.addEventListener('change', setStory);
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  setStory();
 
   const near = new IntersectionObserver(
     (entries) =>
@@ -73,7 +203,7 @@ export function mountApps() {
         const app = apps.find((a) => a.card === e.target)!;
         if (e.isIntersecting) play(app);
       }),
-    { rootMargin: '200px' },
+    { rootMargin: '100%' },
   );
   const seen = new Set<Element>();
   const inView = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))));
@@ -91,13 +221,38 @@ export function mountApps() {
     fit.observe(chan);
     near.observe(card);
     inView.observe(card);
-    const phone = card.querySelector<HTMLElement>('.phone')!;
-    const hover = (e: PointerEvent) => {
+    // The app is frozen until it's clicked, so a wheel over it scrolls the page; that click counts in the
+    // app too. It's frozen again when the mouse leaves.
+    const { phone, steps } = app;
+    phone.addEventListener('click', (e) => {
       const f = chan.querySelector('iframe');
-      if (f && !isTouch() && e.pointerType === 'mouse') thaw(f, e.type === 'pointerenter');
-    };
-    phone.addEventListener('pointerenter', hover);
-    phone.addEventListener('pointerleave', hover);
+      if (strip.matches || isTouch() || !f?.contentDocument || !f.inert) return;
+      app.used = true;
+      phone.classList.add('is-in-use');
+      thaw(f, true);
+      const r = f.getBoundingClientRect();
+      const x = ((e.clientX - r.left) / r.width) * f.clientWidth;
+      const y = ((e.clientY - r.top) / r.height) * f.clientHeight;
+      const el = f.contentDocument.elementFromPoint(x, y);
+      if (!el) return;
+      press(el, x, y);
+      f.focus({ preventScroll: true });
+      if (el.matches('input, textarea')) (el as HTMLElement).focus({ preventScroll: true });
+    });
+    phone.addEventListener('pointerleave', () => {
+      const f = chan.querySelector('iframe');
+      if (!f || isTouch()) return;
+      phone.classList.remove('is-in-use');
+      thaw(f, false);
+    });
+    // Tabbing to a link in a step that isn't showing scrolls to it.
+    steps.forEach((step, k) =>
+      step.addEventListener('focusin', () => {
+        if (!scrolly.matches || app.at === k + 1) return;
+        const top = scrollY + card.getBoundingClientRect().top + innerHeight * STEP_VH * (k + 1);
+        scrollTo({ top, behavior: 'instant' });
+      }),
+    );
 
     // On a phone the whole poster is the way in; one that's peeking comes to the front first. A tap on
     // the iPhone of a wide touch screen opens the app too, as it can't be used in there.

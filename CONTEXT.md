@@ -11,7 +11,11 @@ The one CRT set in the portfolio section (a rendered IBM PCjr Color Display). A 
 _Avoid_: TV wall, CRT wall, work grid, portfolio grid
 
 **Phone app**:
-An iOS and Android app shown in its own section after the TV (Powdr, Money on Rails Budget): live in an iPhone on wide screens, on a poster on phones.
+An iOS and Android app shown in its own section after the TV (Powdr, Money on Rails Budget): live in an iPhone on wide screens, on a poster on phones. Budget's web app is a separate piece of work, on the TV.
+
+**Story**:
+What a phone app does on a computer as you scroll: its iPhone rises over its name, moves aside, and the app goes from screen to screen beside each caption.
+_Avoid_: Slideshow, scrollytelling
 _Avoid_: Channel, mockup, mobile site
 
 **Channel**:

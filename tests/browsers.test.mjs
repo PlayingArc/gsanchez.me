@@ -108,7 +108,7 @@ describe('engines', { concurrency: true }, () => {
         await toTv(page);
         await page.$eval('.pager', (e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
         const y = await page.evaluate(() => scrollY);
-        for (const i of [2, 1, 0, 2]) {
+        for (const i of [2, 1, 3, 2]) {
           await page.click(`.pager__tick[data-crt-go="${i}"]`);
           await page.waitForSelector(`[data-panel="${i}"]:not([hidden])`);
           await page.waitForTimeout(100);
@@ -141,8 +141,8 @@ describe('engines', { concurrency: true }, () => {
           await page.$eval('.stage', (e) => e.scrollBy({ left: e.querySelector('[data-panel="1"]').offsetLeft - e.querySelector('[data-panel="0"]').offsetLeft, behavior: 'smooth' }));
           await inFront(page, 1);
           await page.waitForSelector('[data-screen="1"] .is-live');
-          await page.click('.pager__tick[data-crt-go="2"]'); // the last one can snap too
-          await inFront(page, 2);
+          await page.click('.pager__tick[data-crt-go="3"]'); // the last one can snap too
+          await inFront(page, 3);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'the page itself does not scroll sideways');
           const cut = await page.$$eval('.panel__title', (els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
           assert.deepEqual(cut, [], 'every title fits its poster');
@@ -160,21 +160,67 @@ describe('engines', { concurrency: true }, () => {
         await page.waitForTimeout(400); // the snap settles
         const { x, y } = await page.locator('[data-screen="1"]').boundingBox();
         await page.touchscreen.tap(x + 40, y + 40);
-        await page.waitForURL((u) => u.pathname === '/demos/tarimas/');
+        await page.waitForURL((u) => u.pathname === '/en/demos/money-on-rails/overview');
         await page.close();
       });
 
-      test('on a wide screen each phone app can be used in its iPhone', async () => {
+      // Scrolls to a step of a phone app's story: 0 its name, 1 the summary, 2 to 4 features, 5 the details.
+      const toStep = (page, i, step) =>
+        page.evaluate(([i, step]) => {
+          const card = document.querySelectorAll('[data-app]')[i];
+          const pin = card.querySelector('.app__pin');
+          const track = card.offsetHeight - pin.offsetHeight;
+          scrollTo({ top: scrollY + card.getBoundingClientRect().top - parseFloat(getComputedStyle(pin).top) + (track * step) / 5 - (step === 5 ? 80 : 0), behavior: 'instant' });
+        }, [i, step]);
+
+      test('scrolling tells each phone app\'s story, and takes the app along', async () => {
         const page = await open('/en/');
-        await page.$eval('#apps', (e) => e.scrollIntoView({ behavior: 'instant' }));
-        for (const i of [0, 1]) await page.locator('[data-app]').nth(i).locator('.is-live').waitFor();
-        assert.equal(await page.locator('.phone__island:visible').count(), 2);
+        const powdr = page.locator('[data-app="/demos/powdr/"]');
         const budget = page.locator('[data-app="/demos/budget-app/"]');
+        await toStep(page, 0, 1);
+        await powdr.locator('.is-live').waitFor();
+        await toStep(page, 0, 2);
+        await powdr.locator('.app__step.is-on', { hasText: 'Pick a goal' }).waitFor();
+        await powdr.frameLocator('iframe').getByText('Your goals').first().waitFor();
+        await toStep(page, 1, 2);
+        await budget.frameLocator('iframe').getByText('Add to Checking').waitFor();
+        await toStep(page, 1, 3); // closes that sheet first
+        await budget.frameLocator('iframe').getByText('Retirement fund').waitFor();
+        assert.equal(await page.evaluate(() => document.activeElement.tagName), 'BODY', 'the apps leave the focus alone');
+        // The links are in the last step, and Tab still finds them.
+        await budget.locator('.panel__links a').first().focus();
+        await budget.locator('.app__step.is-on', { hasText: 'Open full size' }).waitFor();
+        await page.close();
+      });
+
+      test('a wheel over the iPhone scrolls the page until the app is clicked', async () => {
+        const page = await open('/en/');
+        const budget = page.locator('[data-app="/demos/budget-app/"]');
+        await toStep(page, 1, 5);
+        await budget.locator('.is-live').waitFor();
+        await budget.locator('.app__step.is-on', { hasText: 'Open full size' }).waitFor();
+        await page.waitForTimeout(800); // the phone settles
+        const box = await budget.locator('.phone').boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        const y = await page.evaluate(() => scrollY);
+        await page.mouse.wheel(0, 30);
+        await page.waitForFunction((y) => scrollY > y, y);
+        await page.waitForTimeout(500);
+        // The first click already counts in the app: here, on its Settings tab.
+        const now = await budget.locator('.phone').boundingBox();
+        await page.mouse.click(now.x + now.width * 0.88, now.y + now.height * 0.925);
         const app = budget.frameLocator('iframe');
-        await budget.locator('.phone').hover();
-        await app.getByTestId('tab-settings').click();
         await app.getByText('Dark', { exact: true }).click();
         await budget.locator('.phone__glass.is-dark').waitFor(); // the status bar follows the app
+        await page.close();
+      });
+
+      test('with reduced motion the phone apps stand side by side', async () => {
+        const page = await open('/en/', { reducedMotion: 'reduce' });
+        await page.$eval('#apps', (e) => e.scrollIntoView({ behavior: 'instant' }));
+        await page.locator('[data-app] .is-live').nth(1).waitFor();
+        const tops = await page.$$eval('.phone', (els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
+        assert.equal(tops[0], tops[1]);
         await page.close();
       });
 
@@ -198,7 +244,7 @@ describe('engines', { concurrency: true }, () => {
         await inFront(page, 2);
         await page.setViewportSize({ width: 1280, height: 800 });
         await page.waitForSelector('.crt__screen [data-crt-ch="2"].is-live:not([hidden])');
-        assert.equal(await page.$$eval('.crt__screen .crt__ch', (els) => els.length), 3);
+        assert.equal(await page.$$eval('.crt__screen .crt__ch', (els) => els.length), 4);
         await page.setViewportSize(phone.viewport);
         await page.waitForSelector('[data-screen="2"] .is-live');
         await inFront(page, 2);
@@ -209,9 +255,9 @@ describe('engines', { concurrency: true }, () => {
         slow = 6000; // longer than the set waits for it
         const page = await open('/en/', { extraHTTPHeaders: { 'x-slow': '1' } });
         await toTv(page);
-        await page.click('.pager__tick[data-crt-go="1"]');
-        await page.waitForSelector('[data-crt-ch="1"] iframe', { state: 'attached' });
-        await page.$eval('[data-panel="1"] [data-launch]', (a) => a.click());
+        await page.click('.pager__tick[data-crt-go="2"]');
+        await page.waitForSelector('[data-crt-ch="2"] iframe', { state: 'attached' });
+        await page.$eval('[data-panel="2"] [data-launch]', (a) => a.click());
         await page.waitForURL((u) => u.pathname === '/demos/tarimas/' || u.protocol === 'about:', { timeout: 20000 });
         assert.equal(new URL(page.url()).pathname, '/demos/tarimas/');
         await page.close();

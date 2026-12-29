@@ -153,6 +153,28 @@
 .tar-foot span { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .tar-foot b { font-size: 4.5px; }
 
+/* ------------------------------------------------------------------ Money on Rails Budget (light) */
+.bud { display: grid; grid-template-columns: 140px 1fr; background: #f6f4ef; color: #22201c; font-family: system-ui, sans-serif; font-size: 10px; }
+.bud aside { display: flex; flex-direction: column; padding: 16px 8px; background: #fff; border-right: 1px solid #e5e1d8; }
+.bud aside > * { padding: 0 8px; }
+.bud aside b { font-size: 11px; }
+.bud small, .bud p, .bud h4 { color: #7a746a; font-size: 8.5px; }
+.bud aside small { margin-bottom: 10px; }
+.bud aside span { padding-block: 7px; border-radius: 6px; }
+.bud aside .is-on { background: #ebe8fa; color: #4a35a8; font-weight: 600; }
+.bud main { padding: 18px; }
+.bud h3 { font-size: 15px; }
+.bud section { margin-top: 12px; padding: 12px; border: 1px solid #e5e1d8; border-radius: 9px; background: #fff; }
+.bud-rta b { display: block; color: #4a35a8; font: 700 20px ui-monospace, monospace; }
+.bud ul { margin: 0; padding: 0; list-style: none; }
+.bud h4, .bud li { display: grid; grid-template-columns: 1fr 80px 80px; gap: 10px; text-align: right; }
+.bud h4 > :first-child, .bud li > :first-child { text-align: left; }
+.bud li { align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid #eeebe4; }
+.bud li b, .bud li em { font: 400 9px ui-monospace, monospace; }
+.bud li em { color: #1c7d43; }
+.bud li i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; background: #e5e1d8; }
+.bud li u { display: block; height: 3px; border-radius: 2px; background: #1c7d43; }
+
 /* ------------------------------------------------------------------ This site (the twin's stand-in) */
 .twn { background: #4de74c; color: #0b0c0b; padding: 14px 18px; display: flex; flex-direction: column; justify-content: space-between; }
 .twn__head { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; }

@@ -20,7 +20,7 @@ Done when: you have the list of rows (and files) this change touches.
 - Role: `profile.role` (kept in English in both locales).
 - About: `about`, `pitch`, `statement`, `now`.
 - Experience: `experience.jobs` (start, end, role, company, summary, tags). Internal work is described here only, never linked or given a channel.
-- Phone apps: `apps.projects` (iOS and Android apps; `href` plays live in the iPhone, `web` links a web version, `shot` is its picture until it loads, `tint` its poster colour). They aren't channels.
+- Phone apps: `apps.projects` (iOS and Android apps; `href` plays live in the iPhone, `web` links a web version, `shot` is its picture until it loads, `tint` its poster colour, `features` the three captions of its scroll story, each with a screen in `TOUR` in `src/scripts/phone-apps.ts`). They aren't channels.
 - Shown work on the web: `work.projects`. `kind` is `Case study` / `Caso de estudio`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`, which plays on the screen; its Step inside and index row go back to `#top` instead); "n live demos" counts the others (`demoCount`).
 
 Done when: `git diff src/data/site.ts` shows the same change in `en` and `es`.

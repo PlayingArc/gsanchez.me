@@ -326,6 +326,24 @@ function tarimas() {
   </div>`;
 }
 
+// ------------------------------------------------------------------ Budget
+// English-only, like the app.
+
+function budget() {
+  const row = (name: string, assigned: string, left: string, share: number) =>
+    `<li><span>${name}<i><u style="width:${share}%"></u></i></span><b>${assigned}</b><em>${left}</em></li>`;
+  return `<div class="dash bud">
+    <aside><b translate="no">Money on Rails</b><small>Budget</small>${['Budget', 'Transactions', 'Accounts', 'Reports', 'Settings'].map((l, i) => `<span class="${i ? '' : 'is-on'}">${l}</span>`).join('')}</aside>
+    <main>
+      <h3>Budget</h3><p>Give every bit of your money a job.</p>
+      <section class="bud-rta"><small>Ready to assign</small><b>$41,942.00</b></section>
+      <section><h4><span>Category</span><span>Assigned</span><span>Available</span></h4>
+        <ul>${row('Rent', '$14,500.00', '$0.00', 100)}${row('Electricity', '$700.00', '$192.50', 78)}${row('Groceries', '$6,500.00', '$1,204.00', 81)}${row('Eating out', '$2,400.00', '$655.50', 72)}${row('Transport', '$1,600.00', '$203.00', 87)}${row('Emergency fund', '$3,000.00', '$30,000.00', 50)}</ul>
+      </section>
+    </main>
+  </div>`;
+}
+
 // ------------------------------------------------------------------ This site
 // Only shows until the twin of the page (src/pages/<locale>/twin.astro) loads on the screen, or without
 // JavaScript: the green hero, its name in plain type. Kept tiny; it ships in the page.
@@ -335,6 +353,7 @@ function twin(locale: Locale) {
 }
 
 const RENDER: Record<Preview, (locale: Locale) => string> = {
+  budget,
   money,
   tarimas,
   twin,
