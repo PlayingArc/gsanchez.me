@@ -328,207 +328,32 @@ function tarimas() {
   </div>`;
 }
 
-// ------------------------------------------------------------------ demo dashboards
-// Casa Zenzontle and Molara Dental share one look (src/styles/demo.css); each
-// brand swaps its tokens. Their headers, filter sentence and KPI strip match.
+// ------------------------------------------------------------------ Powdr and Budget
+// Stand-ins until the live demo loads on the screen, or without JavaScript. Both apps are English-only.
 
-const dzHead = (logo: string, name: string, tagline: string) =>
-  `<header class="dzs-head">${logo}<div><h3 translate="no">${name}</h3><p>${tagline}</p></div></header>`;
-
-const dzSentence = (parts: (string | [string])[]) =>
-  `<p class="dzs-sentence">${parts
-    .map((p) => (Array.isArray(p) ? `<span class="dzs-sel">${p[0]}<i>▾</i></span>` : `<span class="${/^[,.]/.test(p) ? 'is-punct' : ''}">${p}</span>`))
-    .join('')}</p>`;
-
-const dzPresets = (labels: string[], on: number, reset: string) =>
-  `<div class="dzs-presets">${labels.map((l, i) => `<span class="${i === on ? 'is-on' : ''}">${l}</span>`).join('')}<span class="dzs-reset">${reset}</span></div>`;
-
-const dzKpis = (items: [string, string, string, boolean][], note = '') =>
-  `<dl class="dzs-kpis">${items
-    .map(([label, value, delta, good], i) => `<div><dt>${label}</dt><dd><b>${value}</b><span class="${good ? 'is-up' : 'is-down'}">${delta}</span></dd>${i === 0 && note ? `<small>${note}</small>` : ''}</div>`)
-    .join('')}</dl>`;
-
-const ZEN = {
-  en: {
-    tagline: 'Home goods from eight stores in Monterrey, Mexico City and Guadalajara, and online.',
-    sentence: ['Showing', ['all stores'], 'on', ['both channels'], ',', ['all categories'], ', from', ['Sep 2025'], 'to', ['Aug 2026'], '.'],
-    presets: ['Last 3 months', 'Last 6 months', 'Last 12 months', 'All 24 months'],
-    reset: 'Reset filters',
-    kpis: [['Net sales', '$5M', '+2.4%', true], ['Gross margin', '49.7%', '−0.1 pp', false], ['Orders', '65,085', '+6.3%', true], ['Average order', '$76.94', '−3.7%', false], ['Units sold', '118,814', '+6.6%', true]],
-    ofTarget: '94% of target',
-    trend: 'Net sales by month',
-    legend: ['In store', 'Online', 'Target'],
-    yAxis: ['$0', '$200K', '$400K', '$600K', '$800K'],
-    months: ['Oct', '2025', 'Apr', 'Jul', 'Oct', '2026', 'Apr', 'Jul'],
-    stores: 'Stores',
-    regions: ['Monterrey', 'Mexico City', 'Guadalajara'],
-  },
-  es: {
-    tagline: 'Artículos para el hogar en ocho tiendas de Monterrey, Ciudad de México y Guadalajara, y en línea.',
-    sentence: ['Mostrando', ['todas las tiendas'], 'en', ['ambos canales'], ',', ['todas las categorías'], ', de', ['sep 2025'], 'a', ['ago 2026'], '.'],
-    presets: ['Últimos 3 meses', 'Últimos 6 meses', 'Últimos 12 meses', 'Los 24 meses'],
-    reset: 'Quitar filtros',
-    kpis: [['Ventas netas', '$91.1 M', '+2.4%', true], ['Margen bruto', '49.7%', '−0.1 pp', false], ['Pedidos', '65,085', '+6.3%', true], ['Ticket promedio', '$1,400.28', '−3.7%', false], ['Unidades vendidas', '118,814', '+6.6%', true]],
-    ofTarget: '94% de la meta',
-    trend: 'Ventas netas por mes',
-    legend: ['En tienda', 'En línea', 'Meta'],
-    yAxis: ['$0', '$3.6 M', '$7.3 M', '$10.9 M', '$14.6 M'],
-    months: ['oct', '2025', 'abr', 'jul', 'oct', '2026', 'abr', 'jul'],
-    stores: 'Tiendas',
-    regions: ['Monterrey', 'Ciudad de México', 'Guadalajara'],
-  },
-} as const;
-
-const ZEN_C = { a: '#2346a8', aSoft: '#c9d3ee', b: '#2c8a66', bSoft: '#c5e2d5', target: '#d9960f' };
-
-function retail(locale: Locale) {
-  const t = ZEN[locale];
-  // Monthly net sales ($K), Sep 2024 – Aug 2026, read off the demo's own chart.
-  const totals = [367, 387, 489, 616, 308, 321, 390, 508, 364, 344, 387, 393, 393, 407, 508, 639, 325, 331, 393, 420, 511, 367, 348, 393];
-  const targets = [380, 380, 510, 600, 310, 330, 410, 520, 380, 360, 400, 400, 400, 435, 520, 690, 340, 340, 410, 440, 560, 380, 370, 410];
-  const W = 372, H = 236, L = 30, B = 14, T = 4, max = 800;
-  const slot = (W - L) / totals.length;
-  const bw = slot * 0.66;
-  const Y = (v: number) => T + (1 - v / max) * (H - T - B);
-  let body = '';
-  t.yAxis.forEach((lab, i) => {
-    const y = Y((max * i) / 4);
-    body += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" class="dzs-grid"/><text x="${L - 4}" y="${y + 2.5}" text-anchor="end">${lab}</text>`;
-  });
-  let step = '';
-  totals.forEach((v, i) => {
-    const x = L + i * slot + (slot - bw) / 2;
-    const online = v * 0.18;
-    const faded = i < 12;
-    body += `<rect x="${x.toFixed(1)}" y="${Y(v - online).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(0) - Y(v - online)).toFixed(1)}" fill="${faded ? ZEN_C.aSoft : ZEN_C.a}"/>`;
-    body += `<rect x="${x.toFixed(1)}" y="${Y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y(v - online) - Y(v)).toFixed(1)}" fill="${faded ? ZEN_C.bSoft : ZEN_C.b}"/>`;
-    const x0 = L + i * slot, x1 = x0 + slot, ty = Y(targets[i]).toFixed(1);
-    step += `${i ? 'L' : 'M'}${x0.toFixed(1)},${ty}H${x1.toFixed(1)}`;
-  });
-  body += `<path d="${step}" fill="none" stroke="${ZEN_C.target}" stroke-width="1.6" stroke-dasharray="3 2"/>`;
-  [1, 4, 7, 10, 13, 16, 19, 22].forEach((m, i) => (body += `<text x="${(L + m * slot + slot / 2).toFixed(1)}" y="${H - 2}" text-anchor="middle">${t.months[i]}</text>`));
-
-  // Stores: in-store, online (share of the widest bar), target tick, % of target.
-  const stores: [number, string, number, number, number, string][] = [
-    [0, 'San Pedro', 144, 35, 188, '95%'], [0, 'Cumbres', 100, 20, 126, '95%'], [0, 'Centro', 71, 10, 97, '82%'],
-    [1, 'Coyoacán', 115, 25, 149, '94%'], [1, 'Roma', 114, 30, 145, '101%'], [1, 'Polanco', 143, 39, 198, '92%'],
-    [2, 'Chapultepec', 95, 18, 119, '95%'], [2, 'Zapopan', 115, 22, 142, '97%'],
-  ];
-  let storeRows = '';
-  stores.forEach(([r, name, a, b, tick, pct], i) => {
-    if (i === 0 || stores[i - 1][0] !== r) storeRows += `<p class="dzs-group">${t.regions[r]}</p>`;
-    storeRows += `<div class="zen-store"><span>${name}</span><span class="zen-store__bar"><i style="width:${(a / 210) * 100}%;background:${ZEN_C.a}"></i><i style="width:${(b / 210) * 100}%;background:${ZEN_C.b}"></i><b style="left:${(tick / 210) * 100}%"></b></span><span>${pct}</span></div>`;
-  });
-
-  return `<div class="dash dzs zen">
-    ${dzHead(
-      `<svg class="dzs-logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 27c6 0 9-3 12-8 2-4 5-8 10-8 3 0 5 2 6 4l-4 1c1 3 0 7-3 10-3 3-8 4-13 4l-6 4 2-5-4-2z"/><circle cx="29" cy="14.5" r="1.3" fill="var(--z-ground)"/><path d="M4 34h32" stroke="currentColor" stroke-width="2"/></svg>`,
-      'Casa Zenzontle',
-      t.tagline,
-    )}
-    ${dzSentence(t.sentence as unknown as (string | [string])[])}
-    ${dzPresets([...t.presets], 2, t.reset)}
-    ${dzKpis(t.kpis as unknown as [string, string, string, boolean][], t.ofTarget)}
-    <div class="dzs-grid">
-      <section class="dzs-panel">
-        <header><h4>${t.trend}</h4><ul class="dzs-legend"><li><i style="background:${ZEN_C.a}"></i>${t.legend[0]}</li><li><i style="background:${ZEN_C.b}"></i>${t.legend[1]}</li><li><i class="is-target"></i>${t.legend[2]}</li></ul></header>
-        ${svg(W, H, body, 'dzs-svg')}
-      </section>
-      <section class="dzs-panel">
-        <header><h4>${t.stores}</h4></header>
-        ${storeRows}
-      </section>
-    </div>
-  </div>`;
+function powdr() {
+  const row = (name: string, set: string, sets: number) =>
+    `<li><span><b>${name}</b><small>${set}</small></span><i>${'<u></u>'.repeat(sets)}</i></li>`;
+  return `<div class="dash pow"><section class="pow-phone">
+    <header><small>Today</small><h3>Chest first today,<br>while you’re fresh.</h3></header>
+    <h4>Upper body<small>65 min</small></h4>
+    <span class="pow-go">Start workout</span>
+    <ul>${row('One-arm incline push-up', '12 reps, a new step up', 4)}${row('Dip', '+15 kg × 7', 4)}${row('Bodyweight row', '12 reps', 3)}${row('Cable lateral raise', '10 kg × 15', 2)}</ul>
+  </section></div>`;
 }
 
-const MOL = {
-  en: {
-    tagline: 'Five dental clinics across Querétaro.',
-    sentence: ['Showing', ['all clinics'], ',', ['all treatments'], ', from', ['Sep 2025'], 'to', ['Aug 2026'], '.'],
-    presets: ['Last 3 months', 'Last 6 months', 'Last 12 months', 'All 24 months'],
-    reset: 'Reset filters',
-    kpis: [['Revenue', '$4.8M', '+5.2%', true], ['Appointments', '30,887', '+6.0%', true], ['Chair utilisation', '64%', '+4.1 pp', true], ['No-show rate', '11.5%', '−1.2 pp', true], ['Cost of no-shows', '$430.1K', '−5.7%', true], ['New patients', '3,884', '+3.9%', true]],
-    heat: 'When the chairs are full',
-    show: ['Utilisation', 'No-shows'],
-    days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    noshow: 'Where no-shows happen',
-    byClinic: 'By clinic',
-    byLead: 'By how far ahead it was booked',
-    leads: ['Same day', '1–3 days', '4–7 days', '8–14 days', '15–30 days', '31+ days'],
-  },
-  es: {
-    tagline: 'Cinco clínicas dentales en Querétaro.',
-    sentence: ['Mostrando', ['todas las clínicas'], ',', ['todos los tratamientos'], ', de', ['sep 2025'], 'a', ['ago 2026'], '.'],
-    presets: ['Últimos 3 meses', 'Últimos 6 meses', 'Últimos 12 meses', 'Los 24 meses'],
-    reset: 'Quitar filtros',
-    kpis: [['Ingresos', '$87.7 M', '+5.2%', true], ['Citas', '30,887', '+6.0%', true], ['Ocupación de sillones', '64%', '+4.1 pp', true], ['Tasa de inasistencia', '11.5%', '−1.2 pp', true], ['Costo de inasistencias', '$7.8 M', '−5.7%', true], ['Pacientes nuevos', '3,884', '+3.9%', true]],
-    heat: 'Cuándo se llenan los sillones',
-    show: ['Ocupación', 'Inasistencias'],
-    days: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
-    noshow: 'Dónde faltan los pacientes',
-    byClinic: 'Por clínica',
-    byLead: 'Por anticipación de la cita',
-    leads: ['El mismo día', '1–3 días', '4–7 días', '8–14 días', '15–30 días', '31+ días'],
-  },
-} as const;
-
-function clinic(locale: Locale) {
-  const t = MOL[locale];
-  // Chair utilisation (%) by weekday and hour, 9:00–18:00, from the demo. Saturdays close at 14:00.
-  const util = [
-    [46, 52, 58, 60, 58, 39, 53, 55, 60, 57],
-    [65, 72, 74, 74, 72, 51, 68, 74, 73, 70],
-    [63, 70, 70, 71, 69, 50, 63, 71, 73, 70],
-    [61, 71, 73, 74, 72, 53, 68, 73, 78, 75],
-    [68, 73, 77, 77, 72, 51, 70, 74, 76, 70],
-    [44, 49, 49, 51, 50, 0, 0, 0, 0, 0],
-  ];
-  const W = 330, H = 206, L = 22, top = 12;
-  const cw = (W - L) / 10, rh = (H - top) / 6;
-  let body = '';
-  for (let c = 0; c < 10; c++) body += `<text x="${L + c * cw + cw / 2}" y="8" text-anchor="middle">${9 + c}</text>`;
-  util.forEach((row, r) => {
-    body += `<text x="0" y="${top + r * rh + rh / 2 + 3}">${t.days[r]}</text>`;
-    row.forEach((v, c) => {
-      const x = L + c * cw + 1.2, y = top + r * rh + 1.2, w = cw - 2.4, h = rh - 2.4;
-      if (!v) {
-        body += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="none" stroke="#d8d2dc" stroke-dasharray="2 2"/>`;
-        return;
-      }
-      const k = (v - 36) / 42;
-      body += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="${mix([236, 214, 226], [126, 50, 96], k)}"/>`;
-      body += `<text x="${x + w / 2}" y="${y + h / 2 + 2}" text-anchor="middle" class="${k > 0.5 ? 'is-light' : ''}">${v}%</text>`;
-    });
-  });
-
-  const nsRow = (label: string, v: number, max: number, chain?: number) =>
-    `<div class="mol-ns"><span>${label}</span><span class="mol-ns__bar"><i style="width:${(v / max) * 100}%"></i>${chain ? `<b style="left:${(chain / max) * 100}%"></b>` : ''}</span><span>${v.toFixed(1)}%</span></div>`;
-  const clinics: [string, number][] = [['Centro Histórico', 10.5], ['Juriquilla', 7.1], ['El Refugio', 12.5], ['Milenio III', 12.7], ['Corregidora', 16.1]];
-  const leads = [1.8, 4.4, 8.3, 10.7, 13.7, 22.5];
-
-  return `<div class="dash dzs mol">
-    ${dzHead(
-      `<svg class="dzs-logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 11c0-4 4-6 7-5 2 1 3 1 4 1s2 0 4-1c3-1 7 1 7 5 0 5-2 7-2 11 0 4-1 11-4 11-2 0-2-4-3-7-1-2-1-3-2-3s-1 1-2 3c-1 3-1 7-3 7-3 0-4-7-4-11 0-4-2-6-2-11z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
-      'Molara Dental',
-      t.tagline,
-    )}
-    ${dzSentence(t.sentence as unknown as (string | [string])[])}
-    ${dzPresets([...t.presets], 2, t.reset)}
-    ${dzKpis(t.kpis as unknown as [string, string, string, boolean][])}
-    <div class="dzs-grid">
-      <section class="dzs-panel">
-        <header><h4>${t.heat}</h4><span class="dzs-toggle"><b>${t.show[0]}</b><span>${t.show[1]}</span></span></header>
-        ${svg(W, H, body, 'dzs-svg mol-heat')}
+function budget() {
+  const row = (name: string, assigned: string, left: string, share: number) =>
+    `<li><span>${name}<i><u style="width:${share}%"></u></i></span><b>${assigned}</b><em>${left}</em></li>`;
+  return `<div class="dash bud">
+    <aside><b translate="no">Money on Rails</b><small>Budget</small>${['Budget', 'Transactions', 'Accounts', 'Reports', 'Settings'].map((l, i) => `<span class="${i ? '' : 'is-on'}">${l}</span>`).join('')}</aside>
+    <main>
+      <h3>Budget</h3><p>Give every bit of your money a job.</p>
+      <section class="bud-rta"><small>Ready to assign</small><b>$41,942.00</b></section>
+      <section><h4><span>Category</span><span>Assigned</span><span>Available</span></h4>
+        <ul>${row('Rent', '$14,500.00', '$0.00', 100)}${row('Electricity', '$700.00', '$192.50', 78)}${row('Groceries', '$6,500.00', '$1,204.00', 81)}${row('Eating out', '$2,400.00', '$655.50', 72)}${row('Transport', '$1,600.00', '$203.00', 87)}${row('Emergency fund', '$3,000.00', '$30,000.00', 50)}</ul>
       </section>
-      <section class="dzs-panel">
-        <header><h4>${t.noshow}</h4></header>
-        <p class="dzs-group">${t.byClinic}</p>
-        ${clinics.map(([c, v]) => nsRow(c, v, 40, 11.5)).join('')}
-        <p class="dzs-group">${t.byLead}</p>
-        ${leads.map((v, i) => nsRow(t.leads[i], v, 40)).join('')}
-      </section>
-    </div>
+    </main>
   </div>`;
 }
 
@@ -541,10 +366,10 @@ function twin(locale: Locale) {
 }
 
 const RENDER: Record<Preview, (locale: Locale) => string> = {
+  powdr,
+  budget,
   money,
   tarimas,
-  retail,
-  clinic,
   twin,
 };
 

@@ -20,7 +20,9 @@ const goTo = (p: Project) => (isHere(p) ? '#top' : p.href);
 // Titles break after the first word on a phone's poster, sized so the longer line fills it (--len).
 const titleLines = (title: string) => {
   const cut = title.search(/ |\.(?=me$)/);
-  return cut < 0 ? [title] : [title.slice(0, cut), title.slice(cut)];
+  if (cut < 0) return [title];
+  const at = title[cut] === ' ' ? cut + 1 : cut; // the space stays behind, so a wrapped line isn't indented
+  return [title.slice(0, at), title.slice(at)];
 };
 const longest = (title: string) => Math.max(...titleLines(title).map((l) => l.trim().length));
 const pct = (r: { left: number; top: number; width: number; height: number }) =>

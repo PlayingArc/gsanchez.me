@@ -160,7 +160,7 @@ describe('engines', { concurrency: true }, () => {
         await page.waitForTimeout(400); // the snap settles
         const { x, y } = await page.locator('[data-screen="1"]').boundingBox();
         await page.touchscreen.tap(x + 40, y + 40);
-        await page.waitForURL((u) => u.pathname === '/demos/tarimas/');
+        await page.waitForURL((u) => u.pathname === '/demos/budget/');
         await page.close();
       });
 
@@ -185,8 +185,8 @@ describe('engines', { concurrency: true }, () => {
         await page.click('.pager__tick[data-crt-go="1"]');
         await page.waitForSelector('[data-crt-ch="1"] iframe', { state: 'attached' });
         await page.$eval('[data-panel="1"] [data-launch]', (a) => a.click());
-        await page.waitForURL((u) => u.pathname === '/demos/tarimas/' || u.protocol === 'about:', { timeout: 20000 });
-        assert.equal(new URL(page.url()).pathname, '/demos/tarimas/');
+        await page.waitForURL((u) => u.pathname === '/demos/budget/' || u.protocol === 'about:', { timeout: 20000 });
+        assert.equal(new URL(page.url()).pathname, '/demos/budget/');
         await page.close();
       });
 
@@ -237,7 +237,7 @@ describe('engines', { concurrency: true }, () => {
 
       test('every page runs under the CSP: no violations, no errors', async () => {
         await Promise.all(
-          ['/', '/es/', '/en/twin/', '/en/demos/retail/', '/es/demos/clinic/', '/demos/tarimas/', '/es/demos/money-on-rails/plan'].map(async (path) => {
+          ['/', '/es/', '/en/twin/', '/demos/powdr/', '/demos/budget/', '/demos/tarimas/', '/es/demos/money-on-rails/plan'].map(async (path) => {
             const page = await open(path);
             await page.waitForTimeout(800);
             await page.close();

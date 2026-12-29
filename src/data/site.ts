@@ -33,7 +33,7 @@ export type Experience = {
 
 // What a TV's screen shows; each one is drawn in src/scripts/dashboards.ts.
 // 'twin' is this site's own channel: a static twin of the page (src/pages/<locale>/twin.astro).
-export type Preview = 'money' | 'tarimas' | 'retail' | 'clinic' | 'twin';
+export type Preview = 'powdr' | 'budget' | 'money' | 'tarimas' | 'twin';
 
 export type Project = {
   slug: string;
@@ -49,10 +49,10 @@ export type Project = {
 
 // Each project's poster colour on phones (Work.astro), taken from the work itself. Ink is set on it.
 export const POSTER: Record<Preview, string> = {
+  powdr: '#ff8f66',
+  budget: '#8fd6b4',
   money: '#c9b8ff',
   tarimas: '#ffc93c',
-  retail: '#8fc1ff',
-  clinic: '#ffa8bd',
   twin: '#4de74c',
 };
 
@@ -204,13 +204,33 @@ const copy: Record<Locale, Copy> = {
       index: 'Index',
       cols: { no: 'No.', project: 'Project', type: 'Type', stack: 'Stack', year: 'Year', link: 'Link' },
       stackLabel: 'Stack',
-      // The TV's channels: two case studies, then two demo dashboards, which are titled by
-      // what they show (the fictional company is named in the summary), and last this site,
-      // whose channel plays a static twin of the page (never the page itself; stepping inside
+      // The TV's channels: four apps, my own first, and last this site, whose channel plays a static twin of the page (never the page itself; stepping inside
       // it just takes you back to the top). `href` is where
       // the channel takes you (a same-site href also plays live on the screen); `preview`
       // picks its static screen in src/scripts/dashboards.ts.
       projects: [
+        {
+          slug: 'powdr',
+          title: 'Powdr',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "I've logged my workouts for three years and trained for more than eight. I always wanted better support for calisthenics, but no calisthenics app also handled weights and progressive overload well. So I'm building Powdr for hybrid athletes who like both. You choose goals, such as a one-arm push-up or a heavier squat, and science-based algorithms build your week and work out every set. It reflects how I like to train, and you can set your own preferences, but science stays the main driver. Try it on an invented athlete.",
+          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
+          href: '/demos/powdr/',
+          preview: 'powdr',
+        },
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "I've been a power user of budgeting apps for the past three years, and I always wanted a good open-source one I could host myself instead of paying for a subscription. So I made this one, with my own preferences in mind and a lot of attention to detail. It does envelope budgeting on the web and iOS, keeps both in step, reads your bank's files and can bring your whole budget over from YNAB. It's free for anyone to self-host, and I hope you like it. Try it on an invented household, no sign-in.",
+          stack: ['React', 'TypeScript', 'React Native', 'Hono', 'Postgres'],
+          href: '/demos/budget/',
+          preview: 'budget',
+        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -232,28 +252,6 @@ const copy: Record<Locale, Copy> = {
           stack: ['React', 'Ant Design', 'dnd-kit', 'Barcodes'],
           href: '/demos/tarimas/',
           preview: 'tarimas',
-        },
-        {
-          slug: 'casa-zenzontle',
-          title: 'Sales dashboard',
-          kind: 'Demo dashboard',
-          year: '2026',
-          summary:
-            'Built for Casa Zenzontle, an invented home-goods retailer with eight stores and an online shop. It shows whether sales are on target, which stores and products are falling behind, and which stock isn’t moving. The filters read as a plain sentence, and clicking any chart filters the rest.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/en/demos/retail/',
-          preview: 'retail',
-        },
-        {
-          slug: 'molara-dental',
-          title: 'Appointments dashboard',
-          kind: 'Demo dashboard',
-          year: '2026',
-          summary:
-            'Built for Molara Dental, an invented chain of five dental clinics. It shows when the chairs sit empty, which bookings turn into no-shows and what they cost, which dentists and treatments bring in the revenue, and whether patients come back for their six-month check-up. Click a cell or a bar and every view follows.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/en/demos/clinic/',
-          preview: 'clinic',
         },
         {
           slug: 'gsanchez-me',
@@ -388,8 +386,30 @@ const copy: Record<Locale, Copy> = {
       index: 'Índice',
       cols: { no: 'No.', project: 'Proyecto', type: 'Tipo', stack: 'Stack', year: 'Año', link: 'Enlace' },
       stackLabel: 'Stack',
-      // App Tarimas is Spanish-only, so both languages open the same build.
+      // Powdr and Budget are English-only and App Tarimas Spanish-only, so both languages open the same build.
       projects: [
+        {
+          slug: 'powdr',
+          title: 'Powdr',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            "Llevo tres años registrando mis entrenamientos y más de ocho entrenando. Siempre quise mejor soporte para la calistenia, pero ninguna app de calistenia manejaba bien también las pesas y la sobrecarga progresiva. Por eso estoy haciendo Powdr, para atletas híbridos a quienes les gustan las dos cosas. Eliges metas, como una lagartija a una mano o una sentadilla más pesada, y algoritmos con base científica arman tu semana y calculan cada serie. Refleja cómo me gusta entrenar y puedes ajustar tus propias preferencias, pero la ciencia sigue al mando. Pruébala con un atleta inventado; la app está en inglés.",
+          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
+          href: '/demos/powdr/',
+          preview: 'powdr',
+        },
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            "Llevo tres años usando a fondo apps de presupuesto, y siempre quise una buena, de código abierto, que pudiera alojar yo mismo en lugar de pagar una suscripción. Así que hice esta, pensada a mi gusto y con mucha atención al detalle. Lleva un presupuesto por sobres en la web y en iOS, mantiene ambos al día, lee los archivos de tu banco y puede traer todo tu presupuesto desde YNAB. Cualquiera puede alojarla gratis, y espero que te guste. Pruébala con un hogar inventado, sin iniciar sesión; la app está en inglés.",
+          stack: ['React', 'TypeScript', 'React Native', 'Hono', 'Postgres'],
+          href: '/demos/budget/',
+          preview: 'budget',
+        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -411,28 +431,6 @@ const copy: Record<Locale, Copy> = {
           stack: ['React', 'Ant Design', 'dnd-kit', 'Códigos de barras'],
           href: '/demos/tarimas/',
           preview: 'tarimas',
-        },
-        {
-          slug: 'casa-zenzontle',
-          title: 'Dashboard de ventas',
-          kind: 'Dashboard de demostración',
-          year: '2026',
-          summary:
-            'Hecho para Casa Zenzontle, una tienda inventada de artículos para el hogar con ocho sucursales y tienda en línea. Muestra si las ventas van en meta, qué tiendas y productos se están quedando atrás y qué inventario no se mueve. Los filtros se leen como una frase, y un clic en cualquier gráfica filtra las demás.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/es/demos/retail/',
-          preview: 'retail',
-        },
-        {
-          slug: 'molara-dental',
-          title: 'Dashboard de citas',
-          kind: 'Dashboard de demostración',
-          year: '2026',
-          summary:
-            'Hecho para Molara Dental, una cadena inventada de cinco clínicas dentales. Muestra a qué horas se quedan vacíos los sillones, qué citas terminan en inasistencia y cuánto cuestan, qué dentistas y tratamientos generan los ingresos y si los pacientes regresan a su revisión de seis meses. Un clic en una celda o una barra filtra todas las vistas.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/es/demos/clinic/',
-          preview: 'clinic',
         },
         {
           slug: 'gsanchez-me',
@@ -477,9 +475,8 @@ const copy: Record<Locale, Copy> = {
 export const site = (locale: Locale) => copy[locale];
 
 // Product names a browser's page translation must leave alone ("Dinero sobre rieles"), so any
-// element that is just one of them gets translate="no" (#59). Fictional companies are named in
-// their dashboards' markup (RetailDashboard.astro, ClinicDashboard.astro, dashboards.ts).
-const names = ['Money on Rails', 'App Tarimas', 'gsanchez.me'];
+// element that is just one of them gets translate="no" (#59).
+const names = ['Powdr', 'Money on Rails Budget', 'Money on Rails', 'App Tarimas', 'gsanchez.me'];
 export const translate = (text: string) => (names.includes(text) ? 'no' : undefined);
 
 // "n live demos" (hero note, Work header) counts the demos, not this site's own channel.

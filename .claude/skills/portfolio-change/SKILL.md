@@ -5,7 +5,7 @@ description: Use when adding, renaming or removing a demo or case study on gsanc
 
 # Changing the portfolio
 
-One change **propagates** everywhere it shows up: both locales, the TV, the résumé, the routes. A change is done when no surface still shows the old fact. Read `CONTEXT.md` first: its words (Case study, Demo dashboard, Fictional company, Internal work, TV, Channel) are the vocabulary for copy, comments and commit messages.
+One change **propagates** everywhere it shows up: both locales, the TV, the résumé, the routes. A change is done when no surface still shows the old fact. Read `CONTEXT.md` first: its words (Case study, Internal work, TV, Channel) are the vocabulary for copy, comments and commit messages.
 
 ## 1. Classify the change
 
@@ -20,7 +20,7 @@ Done when: you have the list of rows (and files) this change touches.
 - Role: `profile.role` (kept in English in both locales).
 - About: `about`, `pitch`, `statement`, `now`.
 - Experience: `experience.jobs` (start, end, role, company, summary, tags). Internal work is described here only, never linked or given a channel.
-- Shown work: `work.projects`. A Demo dashboard is titled by what it shows; its Fictional company is named in the summary. `kind` is `Case study` / `Caso de estudio` or `Demo dashboard` / `Dashboard de demostración`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`, which plays on the screen; its Step inside and index row go back to `#top` instead); "n live demos" counts the others (`demoCount`).
+- Shown work: `work.projects`. `kind` is `Case study` / `Caso de estudio`. `href` starting with `/` plays live on the TV. The last channel is the site itself (`preview: 'twin'`, `href` `/<locale>/twin/`, which plays on the screen; its Step inside and index row go back to `#top` instead); "n live demos" counts the others (`demoCount`).
 
 Done when: `git diff src/data/site.ts` shows the same change in `en` and `es`.
 
@@ -37,13 +37,12 @@ Walk every row the change touches. Each row lists what to edit; the derived ones
 | Twin | `src/components/Twin.astro`, the static copy of the whole page that gsanchez.me's channel plays; its copy comes from `site.ts`, its CSS is a compact copy of `global.css` | keep the site's channel last | layout or markup change to the header, hero, About, Experience, Work index or Contact: check the twin still matches (`/en/twin/`, `/es/twin/`); keep it script-free and light |
 | Experience count, JSON-LD job title | derived from `experience.jobs` (`Hero.astro`, `OnePage.astro` uses `jobs[0].role`) | — | check only |
 | Page title | `OnePage.astro` uses `profile.role` | — | role change: check only |
-| Demo pages | `src/pages/en/demos/<name>.astro`, `src/pages/es/demos/<name>.astro`, the language redirect `src/pages/demos/<name>.astro`, the dashboard in `src/components/demos/`, its app in `src/demos/<name>/` (title and meta in `i18n.ts`) | create, rename or delete all of them together | — |
-| Externally built demos | `public/demos/tarimas/` (`npm run sync:tarimas`), `public/{en,es}/demos/money-on-rails/` (`npm run sync:money`) | rebuild with the sync script; never hand-edit | — |
+| Demos (all built from their own repos) | `public/demos/powdr/` (`npm run sync:powdr`), `public/demos/budget/` (`npm run sync:budget`), `public/demos/tarimas/` (`npm run sync:tarimas`), `public/{en,es}/demos/money-on-rails/` (`npm run sync:money`) | rebuild with the sync script; never hand-edit. What the Powdr and Budget demos swap in lives in `scripts/demos/` | — |
 | Sitemap | `bilingual` / `single` lists in `src/pages/sitemap.xml.ts` | add, rename or drop its paths | — |
 | Share images | `public/og/<name>-<locale>.png`, referenced from the demo's `Base` `image` and redirect page; shots listed in `scripts/og-images.mjs` | add the `shoot(...)` line and regenerate | hero copy change: regenerate `home-*` |
 | Intro card | `src/data/demo-intros.ts`, only if it exists (it lands with PR #65, `feat/demo-chrome`) | add, rename or drop the `DemoId` and its intro in both locales; `title` matches site.ts | update `what`/`why` if the pitch changed |
 | Résumé | `resume/resume.html`, then `npm run resume` (step 4) | update Selected Projects | update header, experience bullets |
-| Vocabulary | `CONTEXT.md` | add the example under Case study, Demo dashboard or Internal work | new Internal work: add it there |
+| Vocabulary | `CONTEXT.md` | add the example under Case study or Internal work | new Internal work: add it there |
 | README | `README.md` "Where things live" | update if a path or script changes | same |
 
 Done when: every row of the change is edited or checked, and `rg -i '<old name or fact>' --glob '!node_modules' --glob '!dist'` returns only intended hits.

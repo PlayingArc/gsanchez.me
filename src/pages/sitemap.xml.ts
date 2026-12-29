@@ -1,11 +1,11 @@
-// Every indexable page, each with its other-language twin. Bare / and /demos/* only redirect by language
+// Every indexable page, each with its other-language twin. Bare / only redirects by language
 // (noindex), so x-default is the English page, never the redirect (#57).
 import type { APIRoute } from 'astro';
 import { locales } from '../data/site';
 
 const moneyOnRails = ['overview', 'money-flow', 'plan', 'plan-quality'].map((s) => `/demos/money-on-rails/${s}`);
-const bilingual = ['/', '/demos/retail/', '/demos/clinic/', ...moneyOnRails];
-const single = ['/demos/tarimas/']; // App Tarimas is Spanish only
+const bilingual = ['/', ...moneyOnRails];
+const single = ['/demos/powdr/', '/demos/budget/', '/demos/tarimas/']; // one language each: English, English, Spanish
 
 export const GET: APIRoute = ({ site }) => {
   const abs = (path: string) => new URL(path, site).href;

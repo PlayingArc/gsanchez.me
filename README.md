@@ -48,6 +48,16 @@ npx playwright-core install chromium firefox webkit
 - `/.well-known/security.txt` is renewed by each build and expires after a year without one.
 - `tests/untrusted-text.test.mjs` fails if a tracked file hides text from people that an AI agent would still read.
 
+## Powdr and Budget demos
+
+`public/demos/powdr/` and `public/demos/budget/` are committed builds of two private repos, on invented data kept in the browser's memory. Don't edit them by hand. `scripts/demos/` holds what each one swaps in: Powdr's phone database and sync, Budget's API client and router. The sync stops if the app no longer has the code it replaces.
+
+```
+npm run sync:powdr                                # clones the app; POWDR_REF picks the branch
+npm run sync:budget
+POWDR_DIR=../path/to/checkout npm run sync:powdr   # or builds what's committed in a local checkout (BUDGET_DIR for Budget)
+```
+
 ## App Tarimas demo
 
 `public/demos/tarimas/` is the committed demo build of App Tarimas (a separate repo), served at `/demos/tarimas/`. Don't edit it by hand; rebuild it with:

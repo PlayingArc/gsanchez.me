@@ -6,7 +6,7 @@ https://:preview.gsanchez.me/*
 
 # Every host, previews included, so a preview shows anything these would break (#59).
 # The CSP is enforced. Scripts are our own files plus, by hash, the inline ones Astro builds (the
-# "js" class and the pinned screen height in Base.astro, and the three language redirects from
+# "js" class and the pinned screen height in Base.astro, and the language redirect from
 # LanguageRedirect.astro); tests/carry-over.test.mjs fails when one changes and its hash here doesn't. Inline handlers
 # (onclick="…") never run. The one outside script is Cloudflare Web Analytics, which Cloudflare adds
 # to every page; it reports to /cdn-cgi/rum on this domain. Inline styles are for the style
@@ -19,7 +19,7 @@ https://:preview.gsanchez.me/*
   X-Frame-Options: SAMEORIGIN
   Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U=' 'sha256-H0Pk+0a9OpJ/6ZBtshSVRdMdJey2qxmBUpD0jgNx+Iw=' 'sha256-xEMRRTz6oY2/+52ytDy4nfmo1ruqFmV5EXUm0UV4iBI=' 'sha256-cpjgph0iMuquLF0f8agQ4Iyo+2OvpshsaSGPhRxeSzc=' 'sha256-ZFN3RynP9uBYtzP84ZOx0g3z7S5Pas3gyk7hrdF29mE='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U=' 'sha256-H0Pk+0a9OpJ/6ZBtshSVRdMdJey2qxmBUpD0jgNx+Iw=' 'sha256-xEMRRTz6oY2/+52ytDy4nfmo1ruqFmV5EXUm0UV4iBI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; worker-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 # The Money on Rails demo is a synced Next.js export with inline scripts of its own.
 # `npm run sync:money` writes their hashes here; don't edit them by hand. Also YNAB's badge image.
@@ -33,6 +33,12 @@ https://:preview.gsanchez.me/*
 # Built files with a hash of their content in the name: a new build means a new name, so they're
 # cached for good. Anything else keeps the default (revalidate on every visit).
 /_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/demos/powdr/_expo/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/demos/powdr/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/demos/budget/assets/*
   Cache-Control: public, max-age=31536000, immutable
 /demos/tarimas/assets/*
   Cache-Control: public, max-age=31536000, immutable

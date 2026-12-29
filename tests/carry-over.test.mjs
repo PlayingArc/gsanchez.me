@@ -40,17 +40,13 @@ describe('page copy and metadata', () => {
   });
 });
 
-// Names a browser's page translation would mangle ("Dinero sobre rieles", "Casa Sinsonte").
-const names = ['Money on Rails', 'App Tarimas', 'Casa Zenzontle', 'Molara Dental'];
+// Names a browser's page translation would mangle ("Dinero sobre rieles").
+const names = ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'];
 const named = {
-  'en/index.html': ['Money on Rails', 'App Tarimas', 'Casa Zenzontle', 'Molara Dental'],
-  'es/index.html': ['Money on Rails', 'App Tarimas', 'Casa Zenzontle', 'Molara Dental'],
-  'en/twin/index.html': ['Money on Rails', 'App Tarimas'],
-  'es/twin/index.html': ['Money on Rails', 'App Tarimas'],
-  'en/demos/retail/index.html': ['Casa Zenzontle'],
-  'es/demos/retail/index.html': ['Casa Zenzontle'],
-  'en/demos/clinic/index.html': ['Molara Dental'],
-  'es/demos/clinic/index.html': ['Molara Dental'],
+  'en/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
+  'es/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
+  'en/twin/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
+  'es/twin/index.html': ['Money on Rails', 'App Tarimas', 'Powdr', 'Money on Rails Budget'],
 };
 
 describe('names are left untranslated', () => {
@@ -185,19 +181,4 @@ describe('in the browser', () => {
     await page.close();
     assert.deepEqual(outline, [true, 'dashed']);
   });
-
-  for (const [demo, select] of [['retail', '#f-store'], ['clinic', '#f-clinic']]) {
-    test(`the ${demo} demo keeps its filters in the URL`, async () => {
-      const page = await browser.newPage();
-      await page.goto(`${base}/en/demos/${demo}/`);
-      const value = await page.$eval(select, (s) => [...s.options].map((o) => o.value).find(Boolean));
-      await page.selectOption(select, value);
-      const search = await page.evaluate(() => location.search);
-      // Options read "region:mty"; the query string holds "region=mty".
-      assert.equal(search, `?${value.replace(':', '=')}`);
-      await page.reload();
-      assert.equal(await page.$eval(select, (s) => s.value), value);
-      await page.close();
-    });
-  }
 });
