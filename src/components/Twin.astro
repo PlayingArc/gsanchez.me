@@ -13,7 +13,11 @@ const { locale } = Astro.props;
 const t = site(locale);
 const other = otherLocale(locale);
 const home = `/${locale}/`;
-const projects = t.work.projects;
+// The TV's channels and the phone apps, each as an index table.
+const lists = [
+  { id: 'work', no: '03', title: t.work.title, count: demoCount(t.work.projects), rows: t.work.projects.map((p) => ({ ...p, to: p.preview === 'twin' ? '#work' : p.href })) },
+  { id: 'apps', no: '04', title: t.apps.title, count: t.apps.projects.length, rows: t.apps.projects.map((p) => ({ ...p, to: p.href })) },
+];
 const year = new Date().getFullYear();
 const pad = (i: number) => String(i).padStart(2, '0');
 // Links out of the site open a new tab, as on the real page; the rest go to the real page.
@@ -30,6 +34,7 @@ const nav: [string, string][] = [
   [t.nav.about, '#about'],
   [t.nav.experience, '#experience'],
   [t.nav.work, '#work'],
+  [t.nav.apps, '#apps'],
   [t.nav.contact, '#contact'],
 ];
 
@@ -189,11 +194,12 @@ tbody tr:last-child>*{border-bottom:1px solid var(--ln)}tbody tr:hover{backgroun
         </ol>
       </section>
 
-      {/* Work without the TV (no TV inside the TV): just its index, every row out to the real thing. */}
-      <section class="sec bk" id="work">
+      {/* Work without the TV (no TV inside the TV): just indexes, every row out to the real thing. */}
+      {lists.map(({ id, no, title, count, rows }) => (
+      <section class="sec bk" id={id}>
         <h2 class="sh">
-          <span class="pl m">03</span><span class="m">{t.nav.work}</span>
-          <span class="m">{pad(demoCount(projects))} {t.work.liveDemos}</span>
+          <span class="pl m">{no}</span><span class="m">{title}</span>
+          <span class="m">{pad(count)} {t.work.liveDemos}</span>
         </h2>
         <table>
           <thead class="m">
@@ -208,11 +214,11 @@ tbody tr:last-child>*{border-bottom:1px solid var(--ln)}tbody tr:hover{backgroun
           </thead>
           <tbody>
             {
-              projects.map((p, i) => (
+              rows.map((p, i) => (
                 <tr>
                   <td class="m">{pad(i + 1)}</td>
                   <th scope="row">
-                    <a href={p.preview === 'twin' ? `${home}#work` : p.href} target="_top" translate={translate(p.title)}>{p.title}</a>
+                    <a href={p.to.startsWith('#') ? home + p.to : p.to} target="_top" translate={translate(p.title)}>{p.title}</a>
                   </th>
                   <td class="m">{p.kind}</td>
                   <td class="m sk">{p.stack.join(' / ')}</td>
@@ -224,9 +230,10 @@ tbody tr:last-child>*{border-bottom:1px solid var(--ln)}tbody tr:hover{backgroun
           </tbody>
         </table>
       </section>
+      ))}
 
       <section class="gr" id="contact">
-        <h2 class="sh"><span class="pl m">04</span><span class="m">{t.nav.contact}</span></h2>
+        <h2 class="sh"><span class="pl m">05</span><span class="m">{t.nav.contact}</span></h2>
         <p class="m">&gt; say --hello</p>
         <a class="ml" href={`mailto:${profile.email}`} target="_top">{profile.email}</a>
         <ul class="cl">

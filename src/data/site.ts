@@ -33,7 +33,7 @@ export type Experience = {
 
 // What a TV's screen shows; each one is drawn in src/scripts/dashboards.ts.
 // 'twin' is this site's own channel: a static twin of the page (src/pages/<locale>/twin.astro).
-export type Preview = 'money' | 'tarimas' | 'retail' | 'clinic' | 'twin';
+export type Preview = 'budget' | 'money' | 'tarimas' | 'twin';
 
 export type Project = {
   slug: string;
@@ -47,12 +47,20 @@ export type Project = {
   preview: Preview;
 };
 
+// A phone app: it plays in an iPhone on wide screens and on a poster on phones (Apps.astro).
+export type App = Omit<Project, 'preview' | 'repo'> & {
+  platforms: string;
+  web?: string; // the same app's web version, if it has one
+  features: { title: string; text: string }[]; // three, told one by one as you scroll (TOUR in phone-apps.ts)
+  shot: string; // a picture of its first screen, until the live one loads (npm run og:images)
+  tint: string; // its poster's colour
+};
+
 // Each project's poster colour on phones (Work.astro), taken from the work itself. Ink is set on it.
 export const POSTER: Record<Preview, string> = {
+  budget: '#8fd6b4',
   money: '#c9b8ff',
   tarimas: '#ffc93c',
-  retail: '#8fc1ff',
-  clinic: '#ffa8bd',
   twin: '#4de74c',
 };
 
@@ -61,7 +69,7 @@ type Copy = {
   langName: string; // this language, in itself
   switchLabel: string; // short label for the switcher that leads here
   skip: string;
-  nav: { about: string; experience: string; work: string; contact: string };
+  nav: { about: string; experience: string; work: string; apps: string; contact: string };
   header: { status: string; cta: string };
   location: string;
   pitch: string;
@@ -71,13 +79,14 @@ type Copy = {
   hero: {
     portfolio: string;
     onThisPage: string;
-    notes: { about: string; experience: (roles: number, since: string) => string; work: (n: number) => string; contact: string };
+    notes: { about: string; experience: (roles: number, since: string) => string; work: (n: number) => string; apps: (n: number) => string; contact: string };
     basedIn: string;
     local: string;
     scroll: string;
   };
   experience: { resume: string; tools: string; jobs: Experience[] };
   work: {
+    title: string;
     liveDemos: string;
     stepInside: string;
     // The TV, its channel details and the pager that flips channels.
@@ -100,6 +109,16 @@ type Copy = {
     stackLabel: string;
     projects: Project[];
   };
+  apps: {
+    title: string;
+    platforms: string;
+    signal: string;
+    try: string;
+    hint: string; // on the iPhone, under a mouse
+    open: string;
+    web: string;
+    projects: App[];
+  };
   // The static twin of the page that this site's channel plays (src/pages/<locale>/twin.astro).
   // `here` is the note the hero shows when you step inside that channel: you're already in.
   twin: { title: string; note: string; here: (ch: string) => string };
@@ -112,7 +131,7 @@ const copy: Record<Locale, Copy> = {
     langName: 'English',
     switchLabel: 'EN',
     skip: 'Skip to content',
-    nav: { about: 'About', experience: 'Experience', work: 'Work', contact: 'Contact' },
+    nav: { about: 'About', experience: 'Experience', work: 'Web', apps: 'Mobile', contact: 'Contact' },
     header: { status: '(Open to new roles)', cta: 'Get in touch →' },
     location: 'Mexico City',
     pitch:
@@ -134,7 +153,8 @@ const copy: Record<Locale, Copy> = {
       notes: {
         about: 'Who I am, what I work with',
         experience: (roles, since) => `${roles} roles, ${since}–now`,
-        work: (n) => `${n} live demos`, // demoCount(): matches the Work header's count
+        work: (n) => `${n} live demos`, // demoCount(): matches the section's own count
+        apps: (n) => `${n} iOS and Android apps`,
         contact: 'Email, GitHub, LinkedIn',
       },
       basedIn: 'Based in',
@@ -186,6 +206,7 @@ const copy: Record<Locale, Copy> = {
       ],
     },
     work: {
+      title: 'Websites & web apps',
       liveDemos: 'live demos',
       stepInside: 'Step inside →',
       set: {
@@ -204,13 +225,22 @@ const copy: Record<Locale, Copy> = {
       index: 'Index',
       cols: { no: 'No.', project: 'Project', type: 'Type', stack: 'Stack', year: 'Year', link: 'Link' },
       stackLabel: 'Stack',
-      // The TV's channels: two case studies, then two demo dashboards, which are titled by
-      // what they show (the fictional company is named in the summary), and last this site,
-      // whose channel plays a static twin of the page (never the page itself; stepping inside
+      // The TV's channels: the web apps, my own first, and last this site, whose channel plays a static twin of the page (never the page itself; stepping inside
       // it just takes you back to the top). `href` is where
       // the channel takes you (a same-site href also plays live on the screen); `preview`
       // picks its static screen in src/scripts/dashboards.ts.
       projects: [
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "The web side of my budgeting app, with everything that suits a big screen. You can type transactions straight into a register, import your bank's CSV, OFX or QFX files and match them against what's already there, reconcile an account, and see reports on spending, trends and net worth. It shares one engine with the iOS and Android app, so an edit on one shows on the other within a moment. Free for anyone to self-host. Try it on an invented household, no sign-in.",
+          stack: ['React', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget/',
+          preview: 'budget',
+        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -234,28 +264,6 @@ const copy: Record<Locale, Copy> = {
           preview: 'tarimas',
         },
         {
-          slug: 'casa-zenzontle',
-          title: 'Sales dashboard',
-          kind: 'Demo dashboard',
-          year: '2026',
-          summary:
-            'Built for Casa Zenzontle, an invented home-goods retailer with eight stores and an online shop. It shows whether sales are on target, which stores and products are falling behind, and which stock isn’t moving. The filters read as a plain sentence, and clicking any chart filters the rest.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/en/demos/retail/',
-          preview: 'retail',
-        },
-        {
-          slug: 'molara-dental',
-          title: 'Appointments dashboard',
-          kind: 'Demo dashboard',
-          year: '2026',
-          summary:
-            'Built for Molara Dental, an invented chain of five dental clinics. It shows when the chairs sit empty, which bookings turn into no-shows and what they cost, which dentists and treatments bring in the revenue, and whether patients come back for their six-month check-up. Click a cell or a bar and every view follows.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/en/demos/clinic/',
-          preview: 'clinic',
-        },
-        {
           slug: 'gsanchez-me',
           title: 'gsanchez.me',
           kind: 'Case study',
@@ -266,6 +274,54 @@ const copy: Record<Locale, Copy> = {
           href: '/en/twin/',
           repo: profile.sourceUrl,
           preview: 'twin',
+        },
+      ],
+    },
+    apps: {
+      title: 'iOS & Android apps',
+      platforms: 'Runs on',
+      signal: 'Demo',
+      try: 'Live, on sample data: click the phone',
+      hint: 'Click to use it',
+      open: 'Open full size',
+      web: 'Web version',
+      projects: [
+        {
+          slug: 'powdr',
+          title: 'Powdr',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "I've trained for over eight years and never found a calisthenics app that also handled weights and progressive overload well. So I'm building one for athletes who like both: you pick the goals, and science-based algorithms plan your week and every set around your preferences.",
+          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
+          href: '/demos/powdr/',
+          platforms: 'iOS, Android, Garmin',
+          features: [
+            { title: 'Pick a goal', text: 'A move, a lift, a body, or keeping what you have. Powdr lays out the steps to get there and says honestly how long it takes.' },
+            { title: 'It builds your week', text: 'Calisthenics and weights count the same, planned around the days you train. Hold a day and drag it to move it.' },
+            { title: 'Every set counts', text: 'What you log decides your next set, and you can watch your strength change on each exercise.' },
+          ],
+          shot: '/apps/powdr.webp',
+          tint: '#ff8f66',
+        },
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Case study',
+          year: '2026',
+          summary:
+            "I've been a power user of budgeting apps for three years, and I wanted a good open-source one I could host myself instead of paying a subscription. So I made it, to my taste and with a lot of attention to detail. It's free for anyone to self-host.",
+          stack: ['React Native', 'Expo', 'Swift', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget-app/',
+          platforms: 'iOS, Android, web',
+          web: '/demos/budget/',
+          features: [
+            { title: 'Record it in seconds', text: 'Type the amount, pick the payee and save. On iPhone you can also just tell Siri.' },
+            { title: 'Every account in one place', text: 'Cash, cards and savings, in step with the web app: an edit on one shows on the other within a moment.' },
+            { title: 'Find any purchase', text: 'Search by payee, category, memo or amount, and swipe a transaction to clear or delete it.' },
+          ],
+          shot: '/apps/budget.webp',
+          tint: '#8fd6b4',
         },
       ],
     },
@@ -298,7 +354,7 @@ const copy: Record<Locale, Copy> = {
     langName: 'Español',
     switchLabel: 'ES',
     skip: 'Saltar al contenido',
-    nav: { about: 'Sobre mí', experience: 'Experiencia', work: 'Proyectos', contact: 'Contacto' },
+    nav: { about: 'Sobre mí', experience: 'Experiencia', work: 'Web', apps: 'Móvil', contact: 'Contacto' },
     header: { status: '(Abierto a ofertas de trabajo)', cta: 'Escríbeme →' },
     location: 'Ciudad de México',
     pitch:
@@ -321,6 +377,7 @@ const copy: Record<Locale, Copy> = {
         about: 'Quién soy, con qué trabajo',
         experience: (roles, since) => `${roles} puestos, ${since}–hoy`,
         work: (n) => `${n} demos en vivo`,
+        apps: (n) => `${n} apps para iOS y Android`,
         contact: 'Correo, GitHub, LinkedIn',
       },
       basedIn: 'Desde',
@@ -370,6 +427,7 @@ const copy: Record<Locale, Copy> = {
       ],
     },
     work: {
+      title: 'Sitios y apps web',
       liveDemos: 'demos en vivo',
       stepInside: 'Entrar →',
       set: {
@@ -388,8 +446,19 @@ const copy: Record<Locale, Copy> = {
       index: 'Índice',
       cols: { no: 'No.', project: 'Proyecto', type: 'Tipo', stack: 'Stack', year: 'Año', link: 'Enlace' },
       stackLabel: 'Stack',
-      // App Tarimas is Spanish-only, so both languages open the same build.
+      // Budget is English-only and App Tarimas Spanish-only, so both languages open the same build.
       projects: [
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            'El lado web de mi app de presupuesto, con todo lo que conviene hacer en una pantalla grande. Puedes escribir movimientos directo en un registro, importar los archivos CSV, OFX o QFX de tu banco y compararlos con lo que ya está, conciliar una cuenta y ver reportes de gastos, tendencias y patrimonio neto. Comparte un mismo motor con la app para iOS y Android, así que un cambio en una aparece en la otra en un momento. Cualquiera puede alojarla gratis. Pruébala con un hogar inventado, sin iniciar sesión; la app está en inglés.',
+          stack: ['React', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget/',
+          preview: 'budget',
+        },
         {
           slug: 'money-on-rails',
           title: 'Money on Rails',
@@ -413,28 +482,6 @@ const copy: Record<Locale, Copy> = {
           preview: 'tarimas',
         },
         {
-          slug: 'casa-zenzontle',
-          title: 'Dashboard de ventas',
-          kind: 'Dashboard de demostración',
-          year: '2026',
-          summary:
-            'Hecho para Casa Zenzontle, una tienda inventada de artículos para el hogar con ocho sucursales y tienda en línea. Muestra si las ventas van en meta, qué tiendas y productos se están quedando atrás y qué inventario no se mueve. Los filtros se leen como una frase, y un clic en cualquier gráfica filtra las demás.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/es/demos/retail/',
-          preview: 'retail',
-        },
-        {
-          slug: 'molara-dental',
-          title: 'Dashboard de citas',
-          kind: 'Dashboard de demostración',
-          year: '2026',
-          summary:
-            'Hecho para Molara Dental, una cadena inventada de cinco clínicas dentales. Muestra a qué horas se quedan vacíos los sillones, qué citas terminan en inasistencia y cuánto cuestan, qué dentistas y tratamientos generan los ingresos y si los pacientes regresan a su revisión de seis meses. Un clic en una celda o una barra filtra todas las vistas.',
-          stack: ['TypeScript', 'SVG', 'Astro'],
-          href: '/es/demos/clinic/',
-          preview: 'clinic',
-        },
-        {
           slug: 'gsanchez-me',
           title: 'gsanchez.me',
           kind: 'Caso de estudio',
@@ -445,6 +492,55 @@ const copy: Record<Locale, Copy> = {
           href: '/es/twin/',
           repo: profile.sourceUrl,
           preview: 'twin',
+        },
+      ],
+    },
+    apps: {
+      title: 'Apps para iOS y Android',
+      platforms: 'Para',
+      signal: 'Demo',
+      try: 'En vivo, en inglés y con datos de ejemplo: haz clic',
+      hint: 'Haz clic para usarla',
+      open: 'Abrir en grande',
+      web: 'Versión web',
+      // Both are English-only.
+      projects: [
+        {
+          slug: 'powdr',
+          title: 'Powdr',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            "Llevo más de ocho años entrenando y nunca encontré una app de calistenia que también manejara bien las pesas y la sobrecarga progresiva. Por eso estoy haciendo una para quienes disfrutan ambas: tú eliges las metas, y algoritmos con base científica planean tu semana y cada serie según tus preferencias.",
+          stack: ['React Native', 'Expo', 'TypeScript', 'Postgres', 'Garmin Connect IQ'],
+          href: '/demos/powdr/',
+          platforms: 'iOS, Android, Garmin',
+          features: [
+            { title: 'Elige una meta', text: 'Un movimiento, un levantamiento, un físico o conservar lo que tienes. Powdr traza los pasos y te dice con honestidad cuánto tarda.' },
+            { title: 'Arma tu semana', text: 'La calistenia y las pesas cuentan igual, planeadas según los días que entrenas. Mantén presionado un día y arrástralo para moverlo.' },
+            { title: 'Cada serie cuenta', text: 'Lo que registras decide tu siguiente serie, y puedes ver cómo cambia tu fuerza en cada ejercicio.' },
+          ],
+          shot: '/apps/powdr.webp',
+          tint: '#ff8f66',
+        },
+        {
+          slug: 'money-on-rails-budget',
+          title: 'Money on Rails Budget',
+          kind: 'Caso de estudio',
+          year: '2026',
+          summary:
+            "Llevo tres años usando a fondo apps de presupuesto, y quería una buena, de código abierto, que pudiera alojar yo mismo en vez de pagar una suscripción. Así que la hice, a mi gusto y con mucha atención al detalle. Cualquiera puede alojarla gratis.",
+          stack: ['React Native', 'Expo', 'Swift', 'TypeScript', 'Hono', 'Postgres'],
+          href: '/demos/budget-app/',
+          platforms: 'iOS, Android, web',
+          web: '/demos/budget/',
+          features: [
+            { title: 'Regístralo en segundos', text: 'Escribe el monto, elige el comercio y guarda. En el iPhone también puedes decírselo a Siri.' },
+            { title: 'Todas tus cuentas juntas', text: 'Efectivo, tarjetas y ahorros, al día con la app web: un cambio en una aparece en la otra en un momento.' },
+            { title: 'Encuentra cualquier compra', text: 'Busca por comercio, categoría, nota o monto, y desliza un movimiento para confirmarlo o borrarlo.' },
+          ],
+          shot: '/apps/budget.webp',
+          tint: '#8fd6b4',
         },
       ],
     },
@@ -477,9 +573,8 @@ const copy: Record<Locale, Copy> = {
 export const site = (locale: Locale) => copy[locale];
 
 // Product names a browser's page translation must leave alone ("Dinero sobre rieles"), so any
-// element that is just one of them gets translate="no" (#59). Fictional companies are named in
-// their dashboards' markup (RetailDashboard.astro, ClinicDashboard.astro, dashboards.ts).
-const names = ['Money on Rails', 'App Tarimas', 'gsanchez.me'];
+// element that is just one of them gets translate="no" (#59).
+const names = ['Powdr', 'Money on Rails Budget', 'Money on Rails', 'App Tarimas', 'gsanchez.me'];
 export const translate = (text: string) => (names.includes(text) ? 'no' : undefined);
 
 // "n live demos" (hero note, Work header) counts the demos, not this site's own channel.
@@ -493,6 +588,7 @@ export const heroIndex = (locale: Locale) => {
     ['01', t.nav.about, t.hero.notes.about, '#about'],
     ['02', t.nav.experience, t.hero.notes.experience(jobs.length, jobs.at(-1)?.start ?? ''), '#experience'],
     ['03', t.nav.work, t.hero.notes.work(demoCount(t.work.projects)), '#work'],
-    ['04', t.nav.contact, t.hero.notes.contact, '#contact'],
+    ['04', t.nav.apps, t.hero.notes.apps(t.apps.projects.length), '#apps'],
+    ['05', t.nav.contact, t.hero.notes.contact, '#contact'],
   ];
 };

@@ -66,7 +66,6 @@ async function platformFonts(page, selector) {
 const pages = [
   ['/en/', '.hero__pitch'],
   ['/es/', '.hero__pitch'],
-  ['/en/demos/retail/', 'h1'],
   ['/en/twin/', '.pitch'],
 ];
 

@@ -2,12 +2,13 @@
 // bars when it scrolls into view, then tunes to CH 01. Tuning plays a burst of
 // snow, swaps the screen, flashes the channel number and shows the channel's
 // details. Work hosted on this site plays live on the screen (a same-origin
-// iframe you can hover and click); stepping inside switches the set off and the
+// iframe you can hover and click), after a picture of it that shows until you point at it; stepping inside switches the set off and the
 // whole viewport on, as a big TV showing the real thing. This site's own channel plays
 // a static twin of the page; stepping inside it just takes you back to the top.
 // On narrow screens there is no set: each channel is a poster in a carousel you swipe (crt.css),
 // its demo laid out for a phone, and stepping inside grows the demo out of the poster.
 
+import { ASKED, fetchAhead, onceStill, onPoint, SETTLED, whenCalm, whenSettled } from './calm';
 import { DASH_W, DASH_H } from './dashboards';
 import { scramble } from './scramble';
 import { isTouch } from './touch';
@@ -20,13 +21,10 @@ type Rect = { left: number; top: number; width: number; height: number }; // % o
  *  controls and its power button. */
 export const CRT = {
   body: '/tv/ibm-pcjr.webp',
-  glass: '/tv/ibm-pcjr-glass.webp',
+  glass: '/tv/tube-glass.webp', // over the tube alone (scripts/tv-glass.mjs)
   source: 'https://sketchfab.com/3d-models/ibm-pcjr-4863-computer-freepolyorg-1c3c3cd0643d44d49a1771048da74c62',
   image: [1200, 1282] as const,
   screen: { left: 12.9, top: 5.9, width: 75.8, height: 52.3, radius: '6% / 8%' },
-  /** The tube's bend (scripts/crt-curve-map.mjs): a displacement map, the largest shift it holds as
-   *  a fraction of the screen's width, and how far each gun (red, green, blue) lands along it. */
-  curve: { map: '/tv/ibm-pcjr-curve.png', scale: 0.1, guns: [1.012, 1, 0.988] as const },
   keys: [
     { left: 56.25, top: 64.7, width: 3.4, height: 3.1 },
     { left: 62.1, top: 64.7, width: 3.4, height: 3.1 },
@@ -55,18 +53,39 @@ export function mountCrt() {
   const tag = crt.querySelector<HTMLElement>('[data-crt-tag]')!;
 
   const strip = matchMedia('(max-width: 960px)'); // the posters; as in crt.css
+  const mouse = matchMedia('(min-width: 961px) and (hover: hover) and (pointer: fine)');
   const slots = panels.map((p) => p.querySelector<HTMLElement>('[data-screen]')!);
+
+  // Has a channel's demo start once the page has been still for `still` ms (calm.ts). One at a time.
+  let off = () => {};
+  let asked = { i: -1, still: Infinity };
+  const callOff = () => {
+    off();
+    asked = { i: -1, still: Infinity };
+  };
+  const ask = (i: number, still: number) => {
+    if (asked.i === i && asked.still <= still) return;
+    off();
+    asked = { i, still };
+    const own = whenCalm(() => goLive(chans[i]), still);
+    // The next poster peeks in: have its demo playing by the time it's swiped to.
+    const next = strip.matches && chans[i + 1] ? whenCalm(() => goLive(chans[i + 1]), SETTLED) : () => {};
+    off = () => (own(), next());
+    say();
+  };
 
   // The channels play on the TV or, on narrow screens, each on its own poster. Moving an iframe
   // reloads it, so a demo already playing starts over when the window crosses the breakpoint.
   const bars = screen.querySelector('.crt__bars')!;
-  const seat = () =>
+  const seat = () => {
+    callOff();
     chans.forEach((c, i) => {
       c.querySelector('iframe')?.remove();
       c.classList.remove('is-live');
       if (strip.matches) slots[i].append(c);
       else bars.before(c);
     });
+  };
   if (strip.matches) seat();
 
   // Fit the 640×480 static screens (whole in the tube, filling a poster) and size the live ones.
@@ -85,44 +104,16 @@ export function mountCrt() {
       box.style.setProperty('--lw', `${lw}px`);
       box.style.setProperty('--lk', String(w / lw));
       box.style.setProperty('--lh', `${(h * lw) / w}px`);
-      if (!poster) bend(w, h);
     }
   });
   [screen, ...slots].forEach((el) => fit.observe(el));
-
-  // The filter works in the screen's pixels, so it's sized to it. It stays off until its map has
-  // loaded: a browser that won't fetch it keeps the flat picture instead of losing it.
-  const curve = document.querySelector<SVGFilterElement>('#crt-curve');
-  const bend = (w: number, h: number) => {
-    if (!curve) return;
-    for (const el of [curve, curve.querySelector('feImage')!]) {
-      el.setAttribute('width', String(w));
-      el.setAttribute('height', String(h));
-    }
-    curve.querySelectorAll('feDisplacementMap').forEach((d, i) => d.setAttribute('scale', String(w * CRT.curve.scale * CRT.curve.guns[i])));
-    curve.querySelector('feGaussianBlur')!.setAttribute('stdDeviation', String(Math.max(2, w / 220)));
-  };
-  const map = new Image();
-  map.src = CRT.curve.map;
-  map.decode().then(
-    () => crt.classList.add('is-curved'),
-    () => {},
-  );
 
   // Hovering the screen with a mouse lets you try the live demo; leaving puts it back.
   let mouseOver = false;
   const tryLive = (e: PointerEvent) => {
     if (isTouch()) return; // never frozen on touch (below), so nothing to thaw
     mouseOver = e.type === 'pointerenter' && e.pointerType === 'mouse';
-    screen.querySelectorAll('iframe').forEach((f) => {
-      f.inert = !mouseOver;
-      // Chromium keeps routing the wheel past a frame that was inert (it scrolled the page, not
-      // the demo); re-laying the frame out refreshes that. Its document and scroll are kept.
-      if (!mouseOver) return;
-      f.style.display = 'none';
-      void f.offsetWidth;
-      f.style.display = '';
-    });
+    screen.querySelectorAll('iframe').forEach((f) => thaw(f, mouseOver));
   };
   screen.addEventListener('pointerenter', tryLive);
   screen.addEventListener('pointerleave', tryLive);
@@ -133,36 +124,36 @@ export function mountCrt() {
   // channel that isn't playing live has nothing to scroll.
   let pageMoved = 0;
   addEventListener('scroll', () => (pageMoved = performance.now()), { passive: true });
-  screen.addEventListener(
-    'wheel',
-    (e) => {
-      const c = chans[current];
-      const root = c?.classList.contains('is-live') ? c.querySelector('iframe')?.contentDocument?.scrollingElement : null;
-      if (!root || !e.cancelable || isTouch() || performance.now() - pageMoved < 200) return;
-      e.preventDefault();
-      // As far as the wheel would take the demo itself (in its own pixels, as the browser does).
-      const px = e.deltaMode === 2 ? root.clientHeight : e.deltaMode === 1 ? 16 : 1;
-      root.scrollBy({ left: e.deltaX * px, top: e.deltaY * px, behavior: 'instant' });
-    },
-    { passive: false },
-  );
+  // Listened for only while a demo plays (`say`): Safari can't scroll the page past a listener that may stop
+  // the wheel without asking it first.
+  const onWheel = (e: WheelEvent) => {
+    const c = chans[current];
+    const root = c?.classList.contains('is-live') ? c.querySelector('iframe')?.contentDocument?.scrollingElement : null;
+    if (!root || !e.cancelable || isTouch() || performance.now() - pageMoved < 200) return;
+    e.preventDefault();
+    // As far as the wheel would take the demo itself (in its own pixels, as the browser does).
+    const px = e.deltaMode === 2 ? root.clientHeight : e.deltaMode === 1 ? 16 : 1;
+    root.scrollBy({ left: e.deltaX * px, top: e.deltaY * px, behavior: 'instant' });
+  };
 
   let current = -1;
+  let pointed = false; // the demo on air was asked for by the mouse over the set, not by a channel button
   let osdTimer = 0;
   let tuneTimer = 0;
-  let nextTimer = 0;
 
   // What the corner tag says about the channel on air.
   const say = () => {
     if (current < 0) return;
     const c = chans[current];
     const live = c.classList.contains('is-live');
-    tag.textContent = !c.querySelector('iframe')
+    tag.textContent = !c.querySelector('iframe') && asked.i !== current
       ? `▶ ${tag.dataset.previewText}`
       : live
         ? `● ${tag.dataset.liveText}`
         : `◌ ${tag.dataset.tuningText}`;
     tag.classList.toggle('is-live', live);
+    if (live) screen.addEventListener('wheel', onWheel, { passive: false });
+    else screen.removeEventListener('wheel', onWheel);
   };
 
   // Made the first time its channel is tuned and then kept, so a demo's state
@@ -193,6 +184,7 @@ export function mountCrt() {
     f.addEventListener('load', () => {
       const doc = f.contentDocument;
       if (doc) {
+        ownHistory(f.contentWindow);
         onSet(doc);
         // A link out of the demo takes the whole page there, not the little screen.
         doc.addEventListener(
@@ -216,9 +208,10 @@ export function mountCrt() {
       say();
     });
     c.append(f);
+    return f;
   };
 
-  const land = (i: number) => {
+  const land = (i: number, still = ASKED) => {
     current = i;
     crt.classList.add('has-signal');
     chans.forEach((c, k) => (c.hidden = k !== i));
@@ -232,11 +225,8 @@ export function mountCrt() {
     crt.classList.add('show-osd');
     clearTimeout(osdTimer);
     osdTimer = window.setTimeout(() => crt.classList.remove('show-osd'), 1800);
-    goLive(chans[i]);
+    if (still === ASKED || (inView && !mouse.matches)) ask(i, still);
     say();
-    // The next poster peeks in: have its demo playing by the time it's swiped to.
-    clearTimeout(nextTimer);
-    if (strip.matches && chans[i + 1]) nextTimer = window.setTimeout(() => goLive(chans[i + 1]), 900);
   };
 
   // The carousel. Its scroll position is the channel: swiping, the ticks and the keys all scroll
@@ -259,26 +249,26 @@ export function mountCrt() {
   stage.addEventListener('scroll', slide, { passive: true });
   strip.addEventListener('change', () => {
     clearTimeout(restTimer);
-    clearTimeout(nextTimer);
     seat();
     if (strip.matches) stage.scrollTo({ left: Math.max(current, 0) * step(), behavior: 'instant' });
     if (current >= 0) land(current);
   });
 
-  const tune = (i: number) => {
+  const tune = (i: number, still = ASKED) => {
+    if (still === ASKED) pointed = false;
     i = (i + chans.length) % chans.length;
     if (strip.matches && Math.abs(at() - i) > 0.02) {
       stage.scrollTo({ left: i * step(), behavior: reduced() ? 'instant' : 'smooth' });
       return; // it goes on air when the scroll comes to rest
     }
-    if (i === current) return;
+    if (i === current) return ask(i, still);
     clearTimeout(tuneTimer);
-    if (reduced() || strip.matches) return land(i);
+    if (reduced() || strip.matches) return land(i, still);
     crt.classList.remove('is-tuning');
     void crt.offsetWidth; // restart the snow burst
     crt.classList.add('is-tuning');
     tuneTimer = window.setTimeout(() => {
-      land(i);
+      land(i, still);
       tuneTimer = window.setTimeout(() => crt.classList.remove('is-tuning'), 140);
     }, 260);
   };
@@ -357,10 +347,63 @@ export function mountCrt() {
     (entries) => {
       if (!entries.some((e) => e.isIntersecting) || crt.classList.contains('is-on')) return;
       crt.classList.add('is-on');
-      setTimeout(() => current < 0 && tune(first()), reduced() || strip.matches ? 0 : 1300);
+      // It tunes in once the page is still; the demo itself waits longer (below).
+      setTimeout(() => onceStill(() => current < 0 && tune(first(), SETTLED)), reduced() || strip.matches ? 0 : 1300);
     },
     { threshold: 0.35 },
   );
+  // Out of sight, the set's demos are kept from being drawn (crt.css).
+  // Coming near, the first one is drawn once behind the dark screen while the page is still: its first
+  // picture is a lot of work, and would hold up the scroll if it waited for the set to power on.
+  new IntersectionObserver(
+    ([e]) => {
+      stage.classList.toggle('is-away', !e.isIntersecting);
+      if (e.isIntersecting) onceStill(() => crt.classList.add('is-primed'), Infinity);
+    },
+    { rootMargin: '150%' },
+  ).observe(stage);
+
+  // With a mouse, its demo starts once someone points at the set or at a way in, or picks a channel. Stopping
+  // there isn't enough: a slow computer can be a second or two at it, and they may scroll on meanwhile.
+  onPoint(crt, () => {
+    if (asked.still <= ASKED) return;
+    pointed = true;
+    ask(Math.max(current, 0), ASKED);
+  });
+  crt.addEventListener('pointerleave', () => {
+    if (pointed) callOff(); // only passing, unless it has started
+    pointed = false;
+    say();
+  });
+  stage.querySelectorAll<HTMLElement>('[data-launch]').forEach((a) => onPoint(a, () => ask(Number(a.dataset.launch), ASKED)));
+  // On a touch screen there's nothing to point with, so there it starts once they've stopped. Not if they've gone on.
+  let inView = false;
+  new IntersectionObserver(
+    ([e]) => {
+      inView = e.intersectionRatio >= 0.3;
+      if (!inView) callOff();
+      else if (current >= 0 && !mouse.matches) ask(current, SETTLED);
+      say();
+    },
+    { threshold: 0.3 },
+  ).observe(stage);
+
+  // As the set comes near: its pictures, the stand-ins for the demos among them.
+  const warmUp = () => {
+    near.disconnect();
+    if (!strip.matches)
+      crt.querySelectorAll('img').forEach((img) => {
+        img.loading = 'eager';
+        img.decode().catch(() => {});
+      });
+  };
+  const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && warmUp(), { rootMargin: '120%' });
+  near.observe(stage);
+  whenSettled(() => {
+    warmUp();
+    fetchAhead(chans[0].dataset.live!);
+  });
+
   seen.observe(crt);
   slots.forEach((el) => seen.observe(el));
 
@@ -371,16 +414,31 @@ export function mountCrt() {
     document.documentElement.classList.remove('is-launching');
     crt.classList.remove('is-leaving');
     chans.forEach((c) => {
-      if (!c.classList.contains('is-inside')) return;
-      c.hidePopover();
-      c.removeAttribute('popover');
-      c.classList.remove('is-inside', 'is-growing');
-      c.getAnimations().forEach((a) => a.cancel());
-      const f = c.querySelector('iframe');
-      f?.removeAttribute('style');
-      if (f?.contentDocument) onSet(f.contentDocument);
+      if (c.classList.contains('is-inside')) comeOut(c);
     });
   });
+}
+
+// Lets a mouse use a live demo, or freezes it again.
+export function thaw(f: HTMLIFrameElement, on: boolean) {
+  f.inert = !on;
+  // Chromium keeps routing the wheel past a frame that was inert (it scrolled the page, not
+  // the demo); re-laying the frame out refreshes that. Its document and scroll are kept.
+  if (!on) return;
+  f.style.display = 'none';
+  void f.offsetWidth;
+  f.style.display = '';
+}
+
+// Puts a demo that had taken over the window back where it plays.
+export function comeOut(c: HTMLElement, css = '') {
+  c.hidePopover();
+  c.removeAttribute('popover');
+  c.classList.remove('is-inside', 'is-growing');
+  c.getAnimations().forEach((a) => a.cancel());
+  const f = c.querySelector('iframe');
+  f?.removeAttribute('style');
+  if (f?.contentDocument) onSet(f.contentDocument, true, css);
 }
 
 // Back to the top of the page with a short note (Hero.astro), focus on the hero, and no new
@@ -405,15 +463,55 @@ function backToTop(still: boolean) {
 // demo's top or bottom it doesn't run on into the page. A panel in it that holds on to its own
 // (overscroll-behavior: contain) hands it on to the demo instead: Chromium latches the wheel to
 // such a panel even when it has nothing to scroll, so over one the gesture did nothing.
-function onSet(doc: Document, on = true) {
+export function onSet(doc: Document, on = true, css = '') {
   doc.querySelector('style[data-on-set]')?.remove();
   if (!on) return;
   const st = doc.createElement('style');
   st.dataset.onSet = '';
   st.textContent =
     '.dz-frame{display:none!important} html{scrollbar-width:none} ::-webkit-scrollbar{display:none}' +
-    ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}';
+    ' *{overscroll-behavior:auto!important} html{overscroll-behavior:contain!important}' +
+    css;
   doc.head.append(st);
+}
+
+// A page's frames share its Back history, so a demo going back (closing a form it had opened) could take
+// this page back instead: up to where you were before a menu link, or off the site. On the set a demo
+// keeps a history of its own, and the browser's never hears of it. Call it once per document.
+export function ownHistory(win: Window | null) {
+  if (!win) return;
+  const { history: h, location: at } = win;
+  const own = h.replaceState.bind(h);
+  // A page on its way out refuses this, and it isn't worth an error then.
+  const replace: History['replaceState'] = (...entry) => {
+    try {
+      own(...entry);
+    } catch {}
+  };
+  const been = [{ state: h.state, url: at.href }];
+  let i = 0;
+  const put = (k: number, state: unknown, url?: string | URL | null) => {
+    replace(state, '', url);
+    i = k;
+    been.splice(k, 1, { state: h.state, url: at.href });
+  };
+  h.replaceState = (state, _, url) => put(i, state, url);
+  h.pushState = (state, _, url) => {
+    been.length = i + 1; // going somewhere new drops what was ahead
+    put(i + 1, state, url);
+  };
+  // Later, as the browser does it.
+  h.go = (n = 0) =>
+    void win.setTimeout(() => {
+      const to = been[i + n];
+      if (!n || !to) return;
+      i += n;
+      replace(to.state, '', to.url);
+      const Pop = (win as Window & typeof globalThis).PopStateEvent;
+      win.dispatchEvent(new Pop('popstate', { state: to.state }));
+    });
+  h.back = () => h.go(-1);
+  h.forward = () => h.go(1);
 }
 
 // Step inside. The set switches off to a dot, then the whole viewport switches on as the
@@ -473,7 +571,7 @@ function launch(crt: HTMLElement, chan: HTMLElement, href: string) {
 
 // Step inside from a poster: its demo, laid out at the window's size, grows from where it plays to
 // the whole screen (in the top layer, so it doesn't reload), and the page itself takes over.
-function grow(crt: HTMLElement, chan: HTMLElement, href: string) {
+export function grow(crt: HTMLElement, chan: HTMLElement, href: string) {
   if (crt.classList.contains('is-leaving')) return;
   const f = chan.querySelector<HTMLIFrameElement>('iframe.crt__live');
   const doc = f?.contentDocument;

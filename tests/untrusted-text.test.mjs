@@ -11,9 +11,9 @@ const root = resolve(import.meta.dirname, '..');
 // blank Hangul fillers, and the variation selectors that can spell out bytes (one after an emoji is
 // normal: only the supplementary ones, or two in a row, are flagged).
 const HIDDEN = /[\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}\u202A-\u202E\u2060-\u2069\u200B-\u200F\u061C\u00AD\u115F\u1160\u3164\uFFA0\uFEFF]|[\uFE00-\uFE0F]{2}/u;
-const BINARY = /\.(png|webp|jpg|ico|pdf|woff2)$/;
+const BINARY = /\.(png|webp|jpg|ico|pdf|woff2|ttf)$/;
 // Minified library code uses these characters in its own tables (line breaking, text measuring).
-const BUNDLES = /^public\/(demos\/tarimas\/assets|(en|es)\/demos\/money-on-rails\/_next)\//;
+const BUNDLES = /^public\/(demos\/(tarimas|budget)\/assets|demos\/(powdr|budget-app)\/_expo|(en|es)\/demos\/money-on-rails\/_next)\//;
 
 test('no tracked text hides characters from the reader', () => {
   const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], { cwd: root, encoding: 'utf8' }).split('\0');

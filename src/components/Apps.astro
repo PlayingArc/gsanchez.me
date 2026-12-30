@@ -1,0 +1,105 @@
+---
+// The phone apps. On wide screens each is in an iPhone; on a computer the page tells its story as you scroll,
+// the phone pinned and going from picture to picture of the app, which plays live once you point at it (phone-apps.ts). On a phone, a phone in the phone would
+// look odd, so each is a poster in the same carousel the web projects use (crt.css).
+import { site, translate, type Locale } from '../data/site';
+import { longest, titleLines } from '../lib/poster';
+import '../styles/crt.css';
+import '../styles/phone.css';
+
+interface Props {
+  locale: Locale;
+}
+const t = site(Astro.props.locale);
+const apps = t.apps.projects;
+const no = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+<section class="section apps" id="apps" data-theme="paper">
+  <div class="section__head">
+    <span class="pill mono">04</span>
+    <h2 class="section__title mono">{t.apps.title}</h2>
+    <span class="section__aside mono">{no(apps.length - 1)} {t.work.liveDemos}</span>
+  </div>
+
+  <div class="stage apps__stage" data-apps style={`--n:${apps.length}`}>
+    {
+      apps.map((p, i) => (
+        <article class="panel app" data-app={p.href} style={`--tint:${p.tint};--len:${longest(p.title)}`}>
+          <div class="app__pin">
+          {/* Its name, huge behind the phone as it rises; only while scrolling tells the story. */}
+          <p class="app__word" aria-hidden="true">{titleLines(p.title).map((line) => <span translate="no">{line}</span>)}</p>
+          <p class="panel__top mono" aria-hidden="true">
+            <span>{no(i)}</span>
+            <span>{p.platforms}</span>
+            <span>{p.year}</span>
+          </p>
+          <div class="app__text">
+            <h3 class="panel__title">
+              {titleLines(p.title).map((line) => <span class="panel__line" translate={translate(p.title)}>{line}</span>)}
+            </h3>
+            <div class="app__step">
+              <p class="panel__summary">{p.summary}</p>
+            </div>
+            {p.features.map((f) => (
+              <div class="app__step app__feature">
+                <h4>{f.title}</h4>
+                <p>{f.text}</p>
+              </div>
+            ))}
+            <div class="app__step">
+            <dl class="panel__spec">
+              <div>
+                <dt class="mono">{t.apps.platforms}</dt>
+                <dd>{p.platforms}</dd>
+              </div>
+              <div>
+                <dt class="mono">{t.work.cols.year}</dt>
+                <dd>{p.year}</dd>
+              </div>
+              <div>
+                <dt class="mono">{t.work.cols.stack}</dt>
+                <dd>{p.stack.join(', ')}</dd>
+              </div>
+              <div class="app__try">
+                <dt class="mono">{t.apps.signal}</dt>
+                <dd>{t.apps.try}</dd>
+              </div>
+            </dl>
+            <p class="panel__links">
+              <a href={p.href}>
+                <span class="panel__step">{t.apps.open} </span>→
+              </a>
+              {p.web && <a href={p.web}>{t.apps.web} →</a>}
+            </p>
+            </div>
+          </div>
+          {/* The iPhone; on a phone, just the poster's screen (phone.css). */}
+          <div class="panel__screen phone">
+            <span class="phone__keys" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span class="phone__glass">
+              <span class="crt__ch" data-app-screen>
+                {/* Its first screen, and one for each feature. */}
+                {['', '-2', '-3', '-4'].map((n) => (
+                  <img class:list={['phone__shot', !n && 'is-on']} src={p.shot.replace('.webp', `${n}.webp`)} width="393" height="798" alt="" loading="lazy" decoding="async" />
+                ))}
+              </span>
+              <span class="phone__bar" aria-hidden="true">
+                <b>9:41</b>
+                <svg viewBox="0 0 78 14" width="78" height="14" fill="currentColor">
+                  <path d="M0 9h3v4H0zM5 6.500h3V13H5zM10 3.500h3V13h-3zM15 .5h3V13h-3z" />
+                  <path d="M33 3.200c2.600 0 5 1 6.800 2.700l1.400-1.500A12 12 0 0 0 33 1.100a12 12 0 0 0-8.200 3.300l1.400 1.500A9.800 9.800 0 0 1 33 3.200zm0 4.200c1.500 0 2.800.5 3.900 1.500l1.400-1.500a7.800 7.800 0 0 0-10.600 0l1.400 1.500c1.100-1 2.400-1.500 3.900-1.500zm0 3.900-2.300 0L33 13.500l2.300-2.200z" />
+                  <path fill-rule="evenodd" d="M51 .5h19a3.500 3.500 0 0 1 3.500 3.500v6a3.500 3.500 0 0 1-3.500 3.500H51A3.500 3.500 0 0 1 47.500 10V4A3.500 3.500 0 0 1 51 .5zm0 1A2.500 2.500 0 0 0 48.500 4v6a2.500 2.500 0 0 0 2.500 2.500h19a2.500 2.500 0 0 0 2.500-2.500V4A2.500 2.500 0 0 0 70 1.500zM51.200 3h18.600c.7 0 1.200.5 1.200 1.200v5.600c0 .7-.5 1.200-1.200 1.200H51.200c-.7 0-1.200-.5-1.200-1.200V4.200c0-.7.500-1.200 1.200-1.200zM75 5v4c.8-.300 1.500-1.100 1.500-2S75.800 5.300 75 5z" />
+                </svg>
+              </span>
+              <span class="phone__island" aria-hidden="true" />
+              <span class="phone__home" aria-hidden="true" />
+            </span>
+            <span class="phone__hint mono" aria-hidden="true">{t.apps.hint}</span>
+          </div>
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</section>

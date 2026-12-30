@@ -9,13 +9,14 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "astro build && node --test --test-concurrency=2 tests/*.test.mjs",
+    "sync:powdr": "node scripts/sync-powdr.mjs",
+    "sync:budget": "node scripts/sync-budget.mjs",
     "sync:tarimas": "node scripts/sync-tarimas.mjs",
     "sync:money": "node scripts/sync-money.mjs",
     "deploy": "astro build && wrangler deploy",
     "cf:dev": "astro build && wrangler dev",
     "og:images": "node scripts/og-images.mjs",
     "resume": "node scripts/resume-pdf.mjs",
-    "crt:curve": "node scripts/crt-curve-map.mjs",
     "fonts:google": "node scripts/self-host-fonts.mjs"
   },
   "dependencies": {
@@ -29,6 +30,9 @@
     "wrangler": "^4.176.0"
   },
   "overrides": {
+    "miniflare": {
+      "ws": "^8.23.2"
+    },
     "svgo": {
       "css-select": "^7.0.0",
       "css-what": "^8.1.0",
