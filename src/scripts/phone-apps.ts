@@ -1,8 +1,12 @@
-// The phone apps (Apps.astro): the real apps, built for the browser, live in an iPhone on wide
-// screens and on posters on phones. On a computer the page tells each one's story as you scroll. Shares how a demo plays and opens with the TV (crt-set.ts).
+// The phone apps (Apps.astro): the real apps, built for the browser, in an iPhone on wide screens and on
+// posters on phones. On a computer the page tells each one's story as you scroll, in pictures of its screens
+// (public/apps/): the app itself, frozen until it's clicked, would look the same, and starting it or taking
+// it from screen to screen would hold up the scroll. It starts once you point at the phone, on the screen
+// the picture shows. Shares how a demo plays and opens with the TV (crt-set.ts).
 
-import { loaded, whenCalm, whenSettled } from './calm';
+import { ASKED, fetchAhead, onceStill, onPoint, SETTLED, whenCalm, whenSettled } from './calm';
 import { comeOut, grow, onSet, ownHistory, thaw } from './crt-set';
+import { TOUR } from './tour';
 import { isTouch } from './touch';
 
 const SCREEN_W = 393; // an iPhone's
@@ -12,12 +16,6 @@ const CSS = ' .demo-note{display:none!important} [role="tab"]:focus-visible{outl
 // At its top or bottom, the page scrolls on.
 const HOME = ' html{overscroll-behavior:auto!important} body>div[style*="safe-area-inset"]{padding-bottom:26px!important}';
 
-// Where the app goes at each step of its story (its name, the summary, three features, the details): a tab's
-// test id or its words.
-const TOUR: Record<string, string[]> = {
-  '/demos/powdr/': ['Today', 'Today', 'Goal', 'Plan', 'Progress', 'Today'],
-  '/demos/budget-app/': ['tab-index', 'tab-index', 'add-transaction', 'tab-accounts', 'tab-transactions', 'tab-index'],
-};
 const STEP_VH = 0.68; // how much scrolling a step takes, in screens; the track in phone.css is 1 + 5 × this
 
 /** A mouse press, start to end: the apps' controls listen to different parts of it. */
@@ -44,14 +42,18 @@ export function mountApps() {
     chan: card.querySelector<HTMLElement>('[data-app-screen]')!,
     glass: card.querySelector<HTMLElement>('.phone__glass')!,
     phone: card.querySelector<HTMLElement>('.phone')!,
+    pin: card.querySelector<HTMLElement>('.app__pin')!,
+    word: card.querySelector<HTMLElement>('.app__word')!,
+    text: card.querySelector<HTMLElement>('.app__text')!,
     steps: [...card.querySelectorAll<HTMLElement>('.app__step')],
     top: 0, // where its screen is pinned
-    asked: false, // its app is on its way
+    shots: [...card.querySelectorAll<HTMLImageElement>('.phone__shot')], // its first screen, and one for each feature
+    callOff: null as (() => boolean) | null, // its app is to start, or on its way to the story's screen
     at: -1, // the step on show
     used: false, // someone has clicked into the app: the story leaves it alone until its next step
+    click: null as { x: number; y: number } | null, // where they clicked the picture, for the app once it's there
     lost: false, // they left it somewhere the story can't lead on from, like a workout or an open form
-    frame: null as HTMLIFrameElement | null, // the copy of the app on show
-    spare: null as HTMLIFrameElement | null, // a fresh one getting ready behind it, when it's lost
+    frame: null as HTMLIFrameElement | null,
     now: NaN, // how far the story has got, in steps, following the scroll
   }));
 
@@ -67,8 +69,12 @@ export function mountApps() {
   });
 
   // The status bar takes the colour at the top of the app: what's drawn there, back to front.
-  const tintBar = ({ frame, glass }: (typeof apps)[number]) => {
-    const doc = frame?.contentDocument;
+  const paintBar = ({ glass }: (typeof apps)[number], rgb: number[]) => {
+    glass.style.setProperty('--strip', `rgb(${rgb.map(Math.round).join(' ')})`);
+    glass.classList.toggle('is-dark', rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 128);
+  };
+  const tintBar = (app: (typeof apps)[number]) => {
+    const doc = app.frame?.contentDocument;
     if (!doc?.body || strip.matches) return;
     let rgb = [255, 255, 255];
     for (const el of doc.elementsFromPoint(SCREEN_W / 2, 1).reverse()) {
@@ -77,11 +83,33 @@ export function mountApps() {
       const a = c[3] ?? 1;
       rgb = rgb.map((v, i) => v * (1 - a) + c[i] * a);
     }
-    glass.style.setProperty('--strip', `rgb(${rgb.map(Math.round).join(' ')})`);
-    glass.classList.toggle('is-dark', rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 < 128);
+    paintBar(app, rgb);
   };
 
-  const load = (app: (typeof apps)[number], ready: (f: HTMLIFrameElement) => void) => {
+  // The picture for the step on show, and the colour of its top row, read once from each.
+  const tops = new Map<HTMLImageElement, number[]>();
+  const showShot = (app: (typeof apps)[number]) => {
+    const shot = app.shots[scrolly.matches && app.at >= 2 && app.at <= 4 ? app.at - 1 : 0];
+    app.shots.forEach((s) => s.classList.toggle('is-on', s === shot));
+    const top = tops.get(shot);
+    if (top && !app.chan.classList.contains('is-live')) paintBar(app, top);
+  };
+  const readTops = async (app: (typeof apps)[number]) => {
+    for (const shot of app.shots) {
+      shot.loading = 'eager';
+      try {
+        await shot.decode();
+      } catch {
+        continue;
+      }
+      const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+      c.drawImage(shot, shot.naturalWidth / 2, 1, 1, 1, 0, 0, 1, 1);
+      tops.set(shot, [...c.getImageData(0, 0, 1, 1).data].slice(0, 3));
+      showShot(app);
+    }
+  };
+
+  const load = (app: (typeof apps)[number]) => {
     const f = document.createElement('iframe');
     f.className = 'crt__live';
     // As on the TV: out of the Tab order until it's in use. Keyboards and screen readers have the link.
@@ -93,25 +121,29 @@ export function mountApps() {
       if (f.contentDocument) onSet(f.contentDocument, true, css());
       ownHistory(f.contentWindow);
       hush(app, f);
-      f.contentDocument?.addEventListener('click', () => f === app.frame && app.used && ahead(app));
-      ready(f);
+      visit(app);
     });
     app.chan.append(f);
     return f;
   };
-  const play = (app: (typeof apps)[number]) => {
-    if (app.asked) return;
-    app.asked = true;
-    whenCalm(() =>
-      loaded(
-        (app.frame = load(app, () => {
-          app.chan.classList.add('is-live');
-          tintBar(app);
-          visit(app);
-        })),
-      ),
-      strip.matches ? Infinity : undefined, // a poster has its picture to show, so there it never cuts in on a scroll
-    );
+  // Starts the app behind its picture, or takes the one already started to the story's screen, and shows it.
+  const wake = (app: (typeof apps)[number], still: number) => {
+    if (app.callOff || app.chan.classList.contains('is-live')) return;
+    app.callOff = whenCalm(() => {
+      if (app.lost) app.frame?.remove();
+      app.lost = false;
+      if (app.frame?.isConnected) return void visit(app);
+      return (app.frame = load(app));
+    }, still);
+  };
+  // Back to the pictures.
+  const rest = (app: (typeof apps)[number]) => {
+    app.callOff?.();
+    app.callOff = app.click = null;
+    freeze(app);
+    app.used = false;
+    app.chan.classList.remove('is-live');
+    showShot(app);
   };
 
   // Until someone clicks it, the app can't take the focus or scroll to its own things: from in there the
@@ -146,61 +178,59 @@ export function mountApps() {
     app.phone.classList.remove('is-in-use');
     f.blur();
     thaw(f, false);
-    if (app.lost && scrolly.matches) prepare(app);
   };
 
-  // A lost app isn't started over in view, which would flash: a fresh copy loads out of sight, goes to the
-  // story's screen, and fades in over the old one.
-  const prepare = (app: (typeof apps)[number]) => {
-    if (app.spare) return;
-    app.spare = load(app, () => visit(app));
-    app.spare.classList.add('is-spare');
-  };
-  const swap = (app: (typeof apps)[number]) => {
-    const { frame: old, spare } = app;
-    if (!spare) return;
-    app.frame = spare;
-    app.spare = null;
-    app.lost = false;
-    spare.classList.remove('is-spare');
-    setTimeout(() => old?.remove(), 400); // once it's covered
-  };
-
-  // Gone into something the story can't lead on from: have a fresh copy ready by the time they scroll on.
-  const ahead = (app: (typeof apps)[number]) =>
-    setTimeout(() => {
-      const doc = app.frame?.contentDocument;
-      if (app.used && scrolly.matches && doc && !app.frame!.inert && !onTabs(doc)) prepare(app);
-    }, 600);
-
-  // Takes the app to the screen its story is on.
+  // Takes the app to the screen its story is on, then shows it.
   const visit = (app: (typeof apps)[number]) => {
-    if (!scrolly.matches || app.used || app.at < 0 || !app.chan.classList.contains('is-live')) return;
-    if (app.lost) prepare(app);
-    const f = app.lost ? app.spare! : app.frame!;
+    const f = app.frame!;
     const step = app.at;
-    const to = TOUR[app.href]?.[step];
     const doc = () => f.contentDocument;
-    if (!to) return;
+    // Someone scrolled on, or the app was started over.
+    const gone = () => app.at !== step || f !== app.frame || !f.isConnected || !app.callOff;
+    const show = () => {
+      if (gone()) return;
+      app.callOff = null;
+      app.chan.classList.add('is-live');
+      tintBar(app);
+      if (app.click) use(app, app.click);
+    };
+    const to = scrolly.matches ? TOUR[app.href]?.[step] : undefined;
+    if (!to) return show();
     const sheet = doc()?.querySelector('[aria-label="Close"]');
     if (sheet) press(sheet);
     // An app that has only just loaded may not have drawn its tabs yet.
     const go = (tries: number) => {
-      if (app.used || app.at !== step || !f.isConnected) return;
+      if (gone()) return;
       const el = doc()?.querySelector(`[data-testid="${to}"]`) ?? [...(doc()?.querySelectorAll('[role="tab"]') ?? [])].find((e) => e.textContent?.trim() === to);
       if (!el) return void (tries && setTimeout(go, 100, tries - 1));
-      press(el);
-      // Shown once it has drawn that screen.
-      if (f === app.spare) setTimeout(() => f === app.spare && !app.used && swap(app), 200);
+      onceStill(() => {
+        if (gone()) return;
+        press(el);
+        setTimeout(show, 200); // once it has drawn that screen
+      }, Infinity);
     };
     setTimeout(go, sheet ? 350 : 0, 100);
+  };
+
+  // Hands the app over to whoever clicked it. That click counts in the app too.
+  const use = (app: (typeof apps)[number], { x, y }: { x: number; y: number }) => {
+    const f = app.frame!;
+    app.click = null;
+    app.used = true;
+    app.phone.classList.add('was-used', 'is-in-use'); // the hint has done its job
+    thaw(f, true);
+    const el = f.contentDocument?.elementFromPoint(x * f.clientWidth, y * f.clientHeight);
+    if (!el) return;
+    press(el, x * f.clientWidth, y * f.clientHeight);
+    f.focus({ preventScroll: true });
+    if (el.matches('input, textarea')) (el as HTMLElement).focus({ preventScroll: true });
   };
 
   // The story: the phone rises over the app's name and moves beside the text. It always faces you: it's
   // a flat drawing, and turning it shows.
   const scrolly = matchMedia('(min-width: 961px) and (min-height: 560px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   const draw = (app: (typeof apps)[number], i: number) => {
-    const { card, phone, steps, now } = app;
+    const { phone, steps, now } = app;
     const side = i % 2 ? -1 : 1;
     const rise = ease(between(now, 0, 0.75));
     const aside = smooth(between(now, 0.5, 0.95));
@@ -214,20 +244,16 @@ export function mountApps() {
     phone.style.transform = still
       ? `translate(${Math.round(x)}px, 0)`
       : `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(1 + (1 - rise) * 0.15).toFixed(4)})`;
-    card.style.setProperty('--word', String(1 - smooth(between(now, 0.4, 0.8))));
-    card.style.setProperty('--wash', String(1 - smooth(between(now, 0.5, 1))));
-    card.style.setProperty('--text', String(smooth(between(now, 0.75, 0.95))));
+    app.word.style.setProperty('--word', String(1 - smooth(between(now, 0.4, 0.8))));
+    app.pin.style.setProperty('--wash', String(1 - smooth(between(now, 0.5, 1))));
+    app.text.style.setProperty('--shown', String(smooth(between(now, 0.75, 0.95))));
     if (at === app.at) return;
     app.at = at;
-    if (app.used) {
-      freeze(app);
-      app.used = false;
-    }
     steps.forEach((s, k) => {
       s.classList.toggle('is-on', k === Math.max(at - 1, 0));
       s.classList.toggle('is-past', k < at - 1);
     });
-    visit(app);
+    rest(app);
   };
 
   // Follows the scroll a touch behind it, so a mouse wheel's jumps come out smooth.
@@ -236,8 +262,9 @@ export function mountApps() {
     frame = 0;
     if (!scrolly.matches) return;
     let moving = false;
+    const at = apps.map(({ card }) => card.getBoundingClientRect()); // all read before any is moved, so it's laid out once
     apps.forEach((app, i) => {
-      const r = app.card.getBoundingClientRect();
+      const r = at[i];
       const goal = Math.min(Math.max((app.top - r.top) / (innerHeight * STEP_VH), 0), 5);
       const off = r.top > innerHeight || r.bottom < 0;
       if (Number.isNaN(app.now) || off || Math.abs(goal - app.now) < 0.001) {
@@ -257,7 +284,8 @@ export function mountApps() {
     for (const app of apps) {
       app.now = NaN;
       app.at = -1;
-      app.top = parseFloat(getComputedStyle(app.card.querySelector('.app__pin')!).top) || 0;
+      showShot(app);
+      app.top = parseFloat(getComputedStyle(app.pin).top) || 0;
       if (!scrolly.matches) app.phone.style.transform = app.phone.style.willChange = '';
     }
     follow();
@@ -267,24 +295,34 @@ export function mountApps() {
   addEventListener('resize', queue);
   setStory();
 
+  // As a phone comes near: its pictures, and the app's files, so that it starts sooner.
   const near = new IntersectionObserver(
     (entries) =>
       entries.forEach((e) => {
         const app = apps.find((a) => a.card === e.target)!;
-        if (e.isIntersecting && !strip.matches) play(app);
+        if (!e.isIntersecting || strip.matches) return;
+        near.unobserve(app.card);
+        readTops(app);
+        whenSettled(() => fetchAhead(app.href));
       }),
     { rootMargin: '200%' },
   );
   // On a phone, only the poster in front: until then its picture stands in for the app.
   const inFront = new IntersectionObserver(
-    (entries) => entries.forEach((e) => e.isIntersecting && strip.matches && play(apps.find((a) => a.card === e.target)!)),
+    (entries) =>
+      entries.forEach((e) => {
+        const app = apps.find((a) => a.card === e.target)!;
+        if (!strip.matches) return;
+        if (e.isIntersecting) return wake(app, SETTLED);
+        app.callOff?.();
+        app.callOff = null;
+      }),
     { threshold: 0.6 },
   );
-  whenSettled(() => apps.forEach(play));
   const away = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-away', !e.isIntersecting)), { rootMargin: '60%' });
   const seen = new Set<Element>();
   const inView = new IntersectionObserver((entries) => entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))));
-  setInterval(() => apps.forEach((a) => seen.has(a.card) && !document.hidden && tintBar(a)), 250);
+  setInterval(() => apps.forEach((a) => seen.has(a.card) && !document.hidden && a.chan.classList.contains('is-live') && tintBar(a)), 250);
 
   strip.addEventListener('change', () =>
     apps.forEach(({ frame }) => {
@@ -309,27 +347,24 @@ export function mountApps() {
     away.observe(card);
     inFront.observe(card);
     inView.observe(card);
-    // The app is frozen until it's clicked, so a wheel over it scrolls the page; that click counts in the
-    // app too. It's frozen again when the mouse leaves.
+    onPoint(app.phone, () => !strip.matches && !isTouch() && wake(app, ASKED));
+    // The app is frozen until it's clicked, so a wheel over it scrolls the page. It's frozen again when the
+    // mouse leaves.
     const { phone, steps } = app;
     phone.addEventListener('click', (e) => {
-      const f = app.frame;
-      if (strip.matches || isTouch() || !f?.contentDocument || !f.inert) return;
-      app.used = true;
-      phone.classList.add('was-used'); // the hint has done its job
-      phone.classList.add('is-in-use');
-      thaw(f, true);
-      const r = f.getBoundingClientRect();
-      const x = ((e.clientX - r.left) / r.width) * f.clientWidth;
-      const y = ((e.clientY - r.top) / r.height) * f.clientHeight;
-      const el = f.contentDocument.elementFromPoint(x, y);
-      if (!el) return;
-      press(el, x, y);
-      ahead(app);
-      f.focus({ preventScroll: true });
-      if (el.matches('input, textarea')) (el as HTMLElement).focus({ preventScroll: true });
+      if (strip.matches || isTouch() || phone.classList.contains('is-in-use')) return;
+      const r = chan.getBoundingClientRect();
+      const at = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+      if (chan.classList.contains('is-live')) return use(app, at);
+      app.click = at;
+      wake(app, 0);
     });
-    phone.addEventListener('pointerleave', () => !isTouch() && freeze(app));
+    phone.addEventListener('pointerleave', () => {
+      if (isTouch()) return;
+      app.click = null;
+      if (app.callOff?.()) app.callOff = null; // only passing
+      freeze(app);
+    });
     // Tabbing to a link in a step that isn't showing scrolls to it.
     steps.forEach((step, k) =>
       step.addEventListener('focusin', () => {

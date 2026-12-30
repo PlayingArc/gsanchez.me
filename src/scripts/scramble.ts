@@ -9,6 +9,9 @@
 
 const GLYPHS = '#%&*+=-:/\\<>[]{}░▒▚▀×÷01';
 const STEP_MS = 70; // how often an unsettled glyph changes
+// How often a text changes at all. They all go by the same clock, so several at once change in the same
+// frame, and the page is laid out for them then and not in between.
+const BEAT_MS = 33;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 type Run = { raf: number; done: boolean };
@@ -42,9 +45,13 @@ export function scramble(el: HTMLElement, duration = 900, { restart = true } = {
   const start = performance.now();
 
   let shown = '';
+  let beat = -1;
   const tick = (now: number) => {
-    const elapsed = now - start;
+    const elapsed = Math.max(now - start, 0); // a frame's time can be a little before the call that led to it
     const p = Math.min(elapsed / duration, 1);
+    const b = Math.floor(now / BEAT_MS);
+    if (p < 1 && b === beat) return void (run.raf = requestAnimationFrame(tick));
+    beat = b;
     const step = Math.floor(elapsed / STEP_MS);
     let html = '';
     let glyphs = '';
@@ -67,7 +74,7 @@ export function scramble(el: HTMLElement, duration = 900, { restart = true } = {
       el.classList.remove('is-scrambling');
     }
   };
-  run.raf = requestAnimationFrame(tick);
+  tick(start); // now, so the glyphs are laid out along with whatever else is changing
 }
 
 export function mountScramble() {

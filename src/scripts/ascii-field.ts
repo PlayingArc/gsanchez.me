@@ -6,6 +6,7 @@
 //   'shapes' – a few large rotating boxes that the pointer melts into.
 
 import { GlGrid } from './ascii-gl';
+import { ASKED, onceStill } from './calm';
 
 type Shape = {
   x: number; // centre, in units of half the short side of the canvas
@@ -164,6 +165,7 @@ export class AsciiField {
 
   /** `force` re-measures at the same size, for when the font changes under it. */
   resize(force = false) {
+    if (this.gl && !this.gl.ready) return; // it calls back
     // Phones get a 1x backing store: the glyphs are soft background texture, and
     // two full-section 2x/3x canvases are a big share of iOS Safari's memory budget.
     const dpr = matchMedia('(pointer: coarse)').matches ? 1 : Math.min(devicePixelRatio || 1, 2);
@@ -208,7 +210,7 @@ export class AsciiField {
   }
 
   draw() {
-    if (!this.cols) return;
+    if (!this.cols || (this.gl && !this.gl.ready)) return;
     const now = performance.now();
     const dt = Math.min((now - this.last) / 1000, 0.1);
     this.last = now;
@@ -441,8 +443,23 @@ export async function mountAsciiFields() {
   // On a slow connection the fields start in the system's mono rather than leave the hero empty,
   // and are set again when the font lands (the atlas keeps the glyphs it was made with).
   const ready = await Promise.race([fonts, new Promise<false>((r) => setTimeout(() => r(false), 800))]);
-  const fields = [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-ascii]')].map(
-    (canvas) => new AsciiField(canvas, SCENES[canvas.dataset.ascii ?? ''] ?? SCENES.hero),
+  // Each is made as the page comes near it: the contact's is no use at the top, where the hero's and the
+  // demos have enough to do.
+  const fields: AsciiField[] = [];
+  const near = new IntersectionObserver(
+    (entries) =>
+      entries.forEach(({ isIntersecting, target }) => {
+        if (!isIntersecting) return;
+        near.unobserve(target);
+        const canvas = target as HTMLCanvasElement;
+        const make = () => fields.push(new AsciiField(canvas, SCENES[canvas.dataset.ascii ?? ''] ?? SCENES.hero));
+        // The graphics card stops for 100 ms and more to set one up. The hero's can't wait; the contact's is
+        // made in a pause, never on the way there. It ends the page, so a pause always comes.
+        if (canvas.dataset.ascii === 'contact') onceStill(make, Infinity, ASKED);
+        else onceStill(make, 200);
+      }),
+    { rootMargin: '300%' },
   );
+  document.querySelectorAll('canvas[data-ascii]').forEach((canvas) => near.observe(canvas));
   if (!ready && (await fonts)) fields.forEach((f) => f.resize(true));
 }

@@ -332,39 +332,11 @@ a.section__aside:hover { text-decoration: underline; text-underline-offset: 3px;
 /* Close to the TV, so a link to Work shows the channel buttons too on a laptop. */
 .work__intro .section__head { margin-bottom: clamp(12px, 1.5vw, 24px); }
 
-/* The TV's layers (see Work.astro, src/styles/crt.css): the render with its tube cut out,
-   the screen behind it, the glass reflections on top. */
-.tv__body, .tv__glass { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; }
-.tv__body { z-index: 2; }
-.tv__glass { z-index: 3; }
-@media (pointer: coarse) { .tv__fx::after { animation: none; } }
-
-/* The CRT on top: scanlines, aperture grille, vignette, glass glare, a slow roll bar. */
-.tv__fx {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  border-radius: inherit;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 70% 45% at 30% 16%, rgb(255 255 255 / 0.13), transparent 70%),
-    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.26) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(to right, rgb(255 0 0 / 0.05) 0 1px, rgb(0 255 0 / 0.04) 1px 2px, rgb(0 0 255 / 0.05) 2px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.62) 100%);
-  box-shadow: inset 0 0 calc(var(--h, 200px) * 0.12) rgb(0 0 0 / 0.75);
-}
-.tv__fx::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 28%;
-  top: -30%;
-  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.05), transparent);
-  animation: roll 7s linear infinite;
-}
-@keyframes roll { to { transform: translateY(460%); } }
+/* The TV's layers (see Work.astro, src/styles/crt.css): the screen, the glass's shading and
+   reflections over it, and on top the render with its tube cut out. */
+.tv__body, .tv__glass { position: absolute; pointer-events: none; user-select: none; }
+.tv__glass { z-index: 1; }
+.tv__body { z-index: 2; inset: 0; width: 100%; height: 100%; }
 
 .work__index { padding-top: clamp(40px, 6vw, 80px); }
 .footer span a { text-decoration: underline; text-underline-offset: 3px; }

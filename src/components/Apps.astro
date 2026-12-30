@@ -1,6 +1,6 @@
 ---
-// The phone apps. On wide screens each plays live in an iPhone; on a computer the page tells its story as
-// you scroll, the phone pinned and the app moving from screen to screen (phone-apps.ts). On a phone, a phone in the phone would
+// The phone apps. On wide screens each is in an iPhone; on a computer the page tells its story as you scroll,
+// the phone pinned and going from picture to picture of the app, which plays live once you point at it (phone-apps.ts). On a phone, a phone in the phone would
 // look odd, so each is a poster in the same carousel the web projects use (crt.css).
 import { site, translate, type Locale } from '../data/site';
 import { longest, titleLines } from '../lib/poster';
@@ -79,7 +79,10 @@ const no = (i: number) => String(i + 1).padStart(2, '0');
             <span class="phone__keys" aria-hidden="true"><i /><i /><i /><i /></span>
             <span class="phone__glass">
               <span class="crt__ch" data-app-screen>
-                <img class="phone__shot" src={p.shot} width="393" height="798" alt="" loading="lazy" decoding="async" />
+                {/* Its first screen, and one for each feature. */}
+                {['', '-2', '-3', '-4'].map((n) => (
+                  <img class:list={['phone__shot', !n && 'is-on']} src={p.shot.replace('.webp', `${n}.webp`)} width="393" height="798" alt="" loading="lazy" decoding="async" />
+                ))}
               </span>
               <span class="phone__bar" aria-hidden="true">
                 <b>9:41</b>

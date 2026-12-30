@@ -1,11 +1,14 @@
 // Screenshots the built site into the 1200×630 share pictures under public/og/ (Open Graph, Twitter).
 // Serve a build first (`npm run build && npm run preview`), then:
 //   [CHROME=/path/to/chrome] npm run og:images [-- http://localhost:4321 [name…]]
-// Also the phone apps' first screens under public/apps/, which stand in until the live ones load (Apps.astro).
-// Re-run it when the hero or a demo changes how it looks.
+// Also the pictures that stand in for the live demos until they start: each channel's first screen under
+// public/tv/ (Work.astro) and each screen of the phone apps' stories under public/apps/ (Apps.astro). Take
+// those alone with `npm run og:images -- http://localhost:4321 stills`.
+// Re-run it when the hero or a demo changes how it looks, so after every sync:*.
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { TOUR } from '../src/scripts/tour.ts';
 
 const base = process.argv[2] ?? 'http://localhost:4321';
 const executablePath = process.env.CHROME; // unset: Playwright's Chromium
@@ -65,20 +68,50 @@ await shoot('budget', '/demos/budget/');
 await shoot('budget-app', '/demos/budget-app/');
 await shoot('tarimas', '/demos/tarimas/', fillTarimas);
 
-// The phone apps' first screens, as they play in the iPhone: under its status bar, without the demo's note.
+// The stand-ins, laid out as the demos play here and without their note (see onSet in crt-set.ts).
 // Chromium writes the WebP; Playwright only saves PNG and JPEG.
-mkdirSync(resolve('public/apps'), { recursive: true });
-const phone = await browser.newContext({ viewport: { width: 393, height: 798 }, deviceScaleFactor: 2 });
-for (const [name, path] of [['powdr', '/demos/powdr/'], ['budget', '/demos/budget-app/']]) {
-  const page = await phone.newPage();
-  await page.goto(base + path, { waitUntil: 'networkidle' });
-  await page.addStyleTag({ content: '.demo-note { display: none !important; } body > div[style*="safe-area-inset"] { padding-bottom: 26px !important; }' });
-  await page.waitForTimeout(1000);
-  const cdp = await phone.newCDPSession(page);
+async function still(page, file) {
+  await page.waitForTimeout(1500); // its charts draw themselves in
+  const cdp = await page.context().newCDPSession(page);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'webp', quality: 82 });
-  writeFileSync(`public/apps/${name}.webp`, Buffer.from(data, 'base64'));
-  await page.close();
-  console.log(`apps/${name}.webp ← ${path}`);
+  writeFileSync(`public/${file}.webp`, Buffer.from(data, 'base64'));
+  console.log(`${file}.webp`);
+}
+async function demo(viewport, deviceScaleFactor, path, css = '') {
+  const page = await browser.newPage({ viewport, deviceScaleFactor });
+  await page.goto(base + path, { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: `.dz-frame { display: none !important; } html { scrollbar-width: none; } ${css}` });
+  return page;
+}
+
+if (!only.length || only.includes('stills')) {
+  for (const [name, path] of [
+    ['budget', '/demos/budget/'],
+    ['money-en', '/en/demos/money-on-rails/overview'],
+    ['money-es', '/es/demos/money-on-rails/overview'],
+    ['tarimas', '/demos/tarimas/'],
+  ]) {
+    const page = await demo({ width: 1024, height: 755 }, 1.5, path); // the tube's shape, at LIVE_W
+    await still(page, `tv/${name}`);
+    await page.close();
+  }
+  // The first screen, then one for each feature: steps 2 to 4 of the story.
+  const css = '.demo-note { display: none !important; } [role="tab"]:focus-visible { outline: 0 !important; box-shadow: none !important; }' +
+    ' body > div[style*="safe-area-inset"] { padding-bottom: 26px !important; }';
+  mkdirSync(resolve('public/apps'), { recursive: true });
+  for (const [name, path] of [['powdr', '/demos/powdr/'], ['budget', '/demos/budget-app/']]) {
+    const page = await demo({ width: 393, height: 798 }, 2, path, css);
+    await still(page, `apps/${name}`);
+    for (const step of [2, 3, 4]) {
+      const sheet = page.locator('[aria-label="Close"]');
+      if (await sheet.count()) await sheet.first().click();
+      const to = TOUR[path][step];
+      await page.getByTestId(to).or(page.getByRole('tab', { name: to, exact: true })).first().click();
+      await page.mouse.move(0, 0);
+      await still(page, `apps/${name}-${step}`);
+    }
+    await page.close();
+  }
 }
 
 await browser.close();

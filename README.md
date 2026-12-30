@@ -24,7 +24,7 @@ npm run fonts:google  # re-download the self-hosted Google Fonts into public/fon
 | `.claude/skills/portfolio-change/` | Checklist for agents: where a demo, experience or copy change has to propagate |
 | `src/scripts/tv-wall.ts` | TV stack: power-on, live ticking, hover details, and the zoom into a dashboard |
 | `src/components/Work.astro` | TV layout: which set goes where, size, casing (`sets`) |
-| `src/components/Apps.astro` + `src/scripts/phone-apps.ts` + `src/styles/phone.css` | The phone apps: each live in an iPhone drawn in CSS on wide screens, on a poster on phones. On a computer scrolling tells each one's story: `draw()` moves the phone (flat on: it is a drawing, so it never turns) and `TOUR` says which screen of the app goes with each step. A click takes the app over. With reduced motion they stand side by side |
+| `src/components/Apps.astro` + `src/scripts/phone-apps.ts` + `src/styles/phone.css` | The phone apps: each in an iPhone drawn in CSS on wide screens, on a poster on phones. On a computer scrolling tells each one's story in pictures of the app (`public/apps/`): `draw()` moves the phone (flat on: it is a drawing, so it never turns) and `TOUR` (`src/scripts/tour.ts`) says which screen of the app goes with each step. Pointing at the phone starts the real app on that screen, and a click takes it over. With reduced motion they stand side by side |
 | `src/components/Twin.astro` + `src/pages/{en,es}/twin.astro` | The twin: a static, script-free copy of the whole page (hero, About, Experience, Work index, Contact), built from `site.ts`, that gsanchez.me's own channel plays (noindex, not in the sitemap; ~6 KB gzipped, fonts from cache). Step inside on that channel scrolls back to the top instead of opening it. Layout changes to those sections should show up here too |
 | `src/layouts/Base.astro` + `--screen-h` in `global.css` | The screen height that the one-page site lays out with. On touch screens an inline script pins it in px and refits it only for what a toolbar can't do (a new width, a height more than 150px off, a restore from the back-forward cache), so a browser toolbar showing or hiding can't resize the page (#35). Size its sections with `var(--screen-h)`, not `vh`/`svh`/`dvh`; `tests/toolbar-jump.test.mjs` guards it. The demos, the 404 page and the twin are single screens of their own and still use `100svh` |
 | `src/scripts/scroll-log.ts` | The phone test for #35: open the page with `?scroll-log` and a strip at the bottom counts scroll jumps and what came just before them (a resize, a height change, a script's scroll or focus); `&fx=off` also switches off the ASCII fields, filters and animations. "Copy log" puts it on the clipboard. Loaded only with the flag |
@@ -67,6 +67,10 @@ POWDR_DIR=../path/to/checkout npm run sync:powdr   # or builds what's committed 
 npm run sync:tarimas                                   # clones the app's main branch
 TARIMAS_DIR=../path/to/checkout npm run sync:tarimas   # or builds a local checkout
 ```
+
+## Pictures of the demos
+
+Until a live demo starts, a picture of it stands in (`src/scripts/calm.ts` says when it may start). After any sync, take the pictures again: `npm run build && npm run preview`, then `npm run og:images -- http://localhost:4321 stills`, and commit `public/tv/` and `public/apps/`. Dates in them are the day they were taken, until the live demo takes over.
 
 ## Résumé
 

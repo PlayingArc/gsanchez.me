@@ -125,6 +125,7 @@ try {
   }
   addMeta();
   addCsp();
+  console.log('Now retake its pictures: npm run og:images -- http://localhost:4321 stills (see README)');
 } finally {
   if (scratch) rmSync(scratch, { recursive: true, force: true });
 }

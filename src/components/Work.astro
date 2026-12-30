@@ -18,6 +18,8 @@ const isLive = (href: string) => href.startsWith('/');
 // This site's own channel plays its twin, but stepping inside it keeps you here: back to the top.
 const isHere = (p: Project) => p.preview === 'twin';
 const goTo = (p: Project) => (isHere(p) ? '#top' : p.href);
+// Its first screen, until the live one starts (npm run og:images). The twin has no scripts to wait for.
+const shot = (p: Project) => (isHere(p) || !isLive(p.href) ? undefined : `/tv/${p.preview === 'money' ? `money-${Astro.props.locale}` : p.preview}.webp`);
 const pct = (r: { left: number; top: number; width: number; height: number }) =>
   `left:${r.left}%;top:${r.top}%;width:${r.width}%;height:${r.height}%`;
 
@@ -113,8 +115,8 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
       </div>
 
       {/* The TV: a render of the IBM PCjr Color Display (see the prototype/single-crt branch,
-          prototype/crt-premade/) with the live screen behind its cut-out glass, the glass
-          reflections on top, and the monitor's four front controls as channel keys. */}
+          prototype/crt-premade/) with the live screen behind its cut-out glass, the glass's
+          shading and reflections between the two, and the monitor's four front controls as channel keys. */}
       <div class="stage__tv">
         <div class="crt" data-crt style={`aspect-ratio:${CRT.image[0]} / ${CRT.image[1]}`}>
           {/* Clicking a static screen steps inside; a live demo keeps its clicks. */}
@@ -124,6 +126,7 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
               {projects.map((p, i) => (
                 <span class="crt__ch" data-crt-ch={i} data-href={p.href} data-live={isLive(p.href) ? p.href : undefined} data-here={isHere(p) || undefined} hidden={i !== 0}>
                   <span class="crt__dash" data-dash set:html={renderDash(p.preview, Astro.props.locale)} />
+                  {shot(p) && <img class="crt__shot" src={shot(p)} width="1024" height="755" alt="" loading="lazy" decoding="async" />}
                 </span>
               ))}
               <span class="crt__bars" aria-hidden="true">
@@ -132,13 +135,13 @@ const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', 
                 ))}
               </span>
               <span class="crt__snow" aria-hidden="true" />
-              <span class="crt__osd" data-crt-osd aria-hidden="true" />
+              <span class="crt__osd" data-crt-osd aria-hidden="true">CH 01</span>
               <span class="tv__fx" aria-hidden="true" />
-              <span class="crt__tag mono" data-crt-tag data-live-text={s.tag.live} data-preview-text={s.tag.preview} data-tuning-text={s.tag.tuning} aria-hidden="true" />
+              <span class="crt__tag mono" data-crt-tag data-live-text={s.tag.live} data-preview-text={s.tag.preview} data-tuning-text={s.tag.tuning} aria-hidden="true">● {s.tag.live}</span>
               <button type="button" class="crt__open mono">⤢ {t.work.stepInside.replace(' →', '')}</button>
             </span>
+            <img class="tv__glass" src={CRT.glass} style={pct(CRT.screen)} alt="" loading="lazy" decoding="async" />
             <img class="tv__body" src={CRT.body} width={CRT.image[0]} height={CRT.image[1]} alt="" loading="lazy" decoding="async" />
-            <img class="tv__glass" src={CRT.glass} width={CRT.image[0]} height={CRT.image[1]} alt="" loading="lazy" decoding="async" />
           </div>
           {/* A pointer-only extra: the pager is the channel control for keyboards and screen readers. */}
           {projects.slice(0, CRT.keys.length).map((_, i) => (

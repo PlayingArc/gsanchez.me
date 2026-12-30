@@ -65,6 +65,7 @@ try {
   rmSync(target, { recursive: true, force: true });
   cpSync(join(source, 'dist'), target, { recursive: true });
   console.log(`App Tarimas demo copied to ${target}`);
+  console.log('Now retake its pictures: npm run og:images -- http://localhost:4321 stills (see README)');
   addMeta();
 } finally {
   if (scratch) rmSync(scratch, { recursive: true, force: true });

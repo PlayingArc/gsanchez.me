@@ -94,6 +94,7 @@ try {
   rmSync(appTarget, { recursive: true, force: true });
   cpSync(dist, appTarget, { recursive: true });
   console.log(`Budget phone app demo copied to ${appTarget}`);
+  console.log('Now retake its pictures: npm run og:images -- http://localhost:4321 stills (see README)');
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }

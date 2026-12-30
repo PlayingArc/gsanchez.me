@@ -3,11 +3,22 @@
    beside an iPhone it runs in. Narrow screens get posters instead (crt.css).
    ------------------------------------------------------------------ */
 
+/* How far the story has got (phone-apps.ts). Not inherited: each is set on every frame of the scroll, and
+   would restyle everything inside the element that uses it. */
+@property --word { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --wash { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --shown { syntax: '<number>'; inherits: false; initial-value: 0; }
+
 /* Only the scrolling story (below) has these. */
 .app__pin, .app__step { display: contents; }
 .app__word, .app__feature, .phone__hint { display: none; }
 
-.phone__shot { position: absolute; left: 0; width: 100%; height: auto; }
+/* Pictures of the app's screens. The one on show fades in over the last; the others aren't drawn. */
+.phone__shot { position: absolute; left: 0; width: 100%; height: auto; visibility: hidden; transition: visibility 0s 0.25s; }
+.phone__shot.is-on { z-index: 1; visibility: visible; transition: none; animation: shot-in 0.25s; }
+@keyframes shot-in { from { opacity: 0; } }
+/* A poster only ever shows the first: the rest aren't even downloaded. */
+@media (max-width: 960px) { .phone__shot:not(.is-on) { display: none; } }
 .crt__ch.is-live .phone__shot { visibility: hidden; transition: visibility 0s 0.5s; }
 
 @media (min-width: 961px) {
@@ -51,8 +62,7 @@
   .phone__glass { position: absolute; inset: calc(14 * var(--u)); overflow: hidden; border-radius: calc(55 * var(--u)); background: var(--strip, #fff); }
   /* The app starts under the status bar, whose colour follows it (phone-apps.ts). */
   .phone .crt__ch { top: calc(54 * var(--u)); }
-  .phone .crt__live { filter: none; transition: opacity 0.3s; }
-  .phone .crt__live.is-spare { opacity: 0; }
+  .phone .crt__live { z-index: 2; filter: none; transition: opacity 0.3s; }
   .phone__bar { position: absolute; inset: 0 0 auto; height: calc(54 * var(--u)); color: #0b0c0b; pointer-events: none; }
   .phone__glass.is-dark .phone__bar { color: #fff; }
   .phone__bar b { position: absolute; left: calc(50 * var(--u)); top: calc(20 * var(--u)); font: 600 calc(17 * var(--u)) / 1.25 system-ui, sans-serif; }
@@ -109,7 +119,7 @@
   }
   .is-scrolly .app__text {
     position: absolute; top: 50%; left: 9vw; width: min(36vw, 500px); translate: 0 -50%; align-items: start; gap: 24px;
-    opacity: var(--text, 0);
+    opacity: var(--shown, 0);
   }
   .is-scrolly .app:nth-child(even) .app__text { left: auto; right: 9vw; }
   .is-scrolly .app .panel__title { font-size: clamp(44px, 4.6vw, 80px); }

@@ -59,6 +59,7 @@ try {
   rmSync(target, { recursive: true, force: true });
   cpSync(dist, target, { recursive: true });
   console.log(`Powdr demo copied to ${target}`);
+  console.log('Now retake its pictures: npm run og:images -- http://localhost:4321 stills (see README)');
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
